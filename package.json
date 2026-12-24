@@ -1,0 +1,21 @@
+{
+  "name": "playwright-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser and API tests in Playwright and TypeScript",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --project=browser",
+    "test:api": "playwright test --project=api",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "prettier": "^3.10.3",
+    "typescript": "5.9"
+  }
+}
