@@ -8,9 +8,6 @@ import selectors from './selectors';
 export class LoginPage {
     private readonly selectors: ReturnType<typeof selectors>;
 
-    /**
-     * @param page - The page under test.
-     */
     constructor(private readonly page: Page) {
         this.selectors = selectors(page);
     }

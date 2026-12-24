@@ -11,11 +11,7 @@ const selectors = (page: Page) => ({
     cartCount: page.locator('[data-test=shopping-cart-badge]'), // Number of products in the cart
     menuButton: page.locator('#react-burger-menu-btn'), // Opens the side menu
     logout: page.locator('[data-test=logout-sidebar-link]'), // "Logout" in the side menu
-    /**
-     * "Add to cart" button of one product.
-     * @param name - Product name as listed.
-     * @returns The button.
-     */
+    // "Add to cart" button of one product, by its name
     addToCart: (name: string) =>
         page.locator('[data-test=inventory-item]', { hasText: name }).locator('button[data-test^=add-to-cart]'),
 });

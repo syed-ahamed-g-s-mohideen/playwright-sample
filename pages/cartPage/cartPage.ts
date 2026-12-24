@@ -8,11 +8,23 @@ import selectors from './selectors';
 export class CartPage {
     private readonly selectors: ReturnType<typeof selectors>;
 
-    /**
-     * @param page - The page under test.
-     */
     constructor(private readonly page: Page) {
         this.selectors = selectors(page);
+    }
+
+    /**
+     * Opens the page. The browser must already be signed in.
+     */
+    async open() {
+        await this.page.goto('/cart.html');
+    }
+
+    /**
+     * Verifies that the cart is shown.
+     */
+    async verifyOpen() {
+        await verifyPath(this.page, '/cart.html');
+        await expect(this.selectors.title).toHaveText('Your Cart');
     }
 
     /**
@@ -20,8 +32,7 @@ export class CartPage {
      * @param names - Product names, in the order they were added.
      */
     async verifyHolds(...names: string[]) {
-        await verifyPath(this.page, '/cart.html');
-        await expect(this.selectors.title).toHaveText('Your Cart');
+        await this.verifyOpen();
         await expect(this.selectors.names).toHaveText(names);
     }
 

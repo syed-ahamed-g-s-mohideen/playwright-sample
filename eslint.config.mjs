@@ -16,7 +16,10 @@ export default defineConfig(
             parserOptions: { projectService: { allowDefaultProject: ['eslint.config.mjs'] } },
         },
         rules: {
-            'jsdoc/require-jsdoc': ['error', { require: { MethodDefinition: true, ClassDeclaration: true } }],
+            'jsdoc/require-jsdoc': [
+                'error',
+                { require: { MethodDefinition: true, ClassDeclaration: true }, checkConstructors: false },
+            ],
             'jsdoc/require-param': ['error', { checkDestructured: false }],
             'jsdoc/check-param-names': ['error', { checkDestructured: false }],
             // The types say what a function returns.

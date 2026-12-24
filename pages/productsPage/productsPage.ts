@@ -2,7 +2,6 @@ import { expect, type Page } from '@playwright/test';
 import { readAmounts, verifyPath } from '@utils/playwrightUtils';
 import selectors from './selectors';
 
-/** Orders the sort list offers. */
 export type SortOrder = 'az' | 'za' | 'lohi' | 'hilo';
 
 /**
@@ -11,9 +10,6 @@ export type SortOrder = 'az' | 'za' | 'lohi' | 'hilo';
 export class ProductsPage {
     private readonly selectors: ReturnType<typeof selectors>;
 
-    /**
-     * @param page - The page under test.
-     */
     constructor(private readonly page: Page) {
         this.selectors = selectors(page);
     }
@@ -85,6 +81,7 @@ export class ProductsPage {
      * Verifies that each product has a picture of its own.
      */
     async verifyOwnPictures() {
+        await expect(this.selectors.pictures).toHaveCount(6);
         const sources = await this.selectors.pictures.evaluateAll((images) =>
             images.map((image) => image.getAttribute('src')),
         );

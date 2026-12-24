@@ -29,15 +29,16 @@ npx playwright install
 npm test
 ```
 
-| Command              | What it does                                 |
-| -------------------- | -------------------------------------------- |
-| `npm test`           | Every test on every browser                  |
-| `npm run test:smoke` | Critical paths, Chromium and API             |
-| `npm run test:ui`    | Browser tests on Chromium                    |
-| `npm run test:api`   | API tests                                    |
-| `npm run report`     | Opens the report of the last run             |
-| `npm run lint`       | ESLint with type, Playwright and JSDoc rules |
-| `npm run typecheck`  | TypeScript check                             |
+| Command                   | What it does                                 |
+| ------------------------- | -------------------------------------------- |
+| `npm test`                | Every test on every browser                  |
+| `npm run test:smoke`      | Critical paths, Chromium and API             |
+| `npm run test:regression` | Tests tagged regression, every browser       |
+| `npm run test:ui`         | Browser tests on Chromium                    |
+| `npm run test:api`        | API tests                                    |
+| `npm run report`          | Opens the report of the last run             |
+| `npm run lint`            | ESLint with type, Playwright and JSDoc rules |
+| `npm run typecheck`       | TypeScript check                             |
 
 ## How it is organized
 

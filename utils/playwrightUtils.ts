@@ -31,9 +31,16 @@ export async function readAmounts(prices: Locator) {
 /**
  * Stops pictures from loading, to show a page still works without them.
  * @param page - The page under test.
+ * @returns The addresses stopped so far, filled as the page asks for them.
  */
 export async function blockImages(page: Page) {
-    await page.route('**/*.{png,jpg,jpeg,svg}', (route) => route.abort());
+    const blocked: string[] = [];
+
+    await page.route('**/*.{png,jpg,jpeg,svg}', (route) => {
+        blocked.push(route.request().url());
+        return route.abort();
+    });
+    return blocked;
 }
 
 /**

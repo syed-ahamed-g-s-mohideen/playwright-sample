@@ -2,16 +2,13 @@ import { expect, type APIRequestContext } from '@playwright/test';
 import endpoints from './endpoints';
 import { createdSchema, type Booking } from './schemas';
 
-/** The administrator account published in the API's own documentation. */
+// The administrator account published in the API's own documentation.
 export const ADMIN = { username: 'admin', password: process.env.BOOKER_PASSWORD ?? 'password123' };
 
 /**
  * Sends booking requests and returns the raw response, so each test decides what to check.
  */
 export class BookingApi {
-    /**
-     * @param request - Request context of the test.
-     */
     constructor(private readonly request: APIRequestContext) {}
 
     /**

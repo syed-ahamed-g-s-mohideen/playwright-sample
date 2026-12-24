@@ -29,7 +29,7 @@ test.describe('Checkout', () => {
         await cartPage.verifyHolds(BACKPACK);
         await cartPage.checkout();
         await checkoutPage.enterDetails(CUSTOMER);
-        await checkoutPage.verifyTotals();
+        await checkoutPage.verifyTotals(1);
         await checkoutPage.finish();
         await checkoutPage.verifyComplete();
     });
@@ -82,14 +82,13 @@ test.describe('Checkout: known defect of the error account', () => {
         'Keeps the typed last name',
         TEST_TAG_REGRESSION,
         async ({ loginPage, productsPage, cartPage, checkoutPage }) => {
-            test.fail(true, 'error_user cannot type a last name');
-
             await loginPage.open();
             await loginPage.signIn(USERS.error);
             await productsPage.addToCart(BACKPACK);
             await productsPage.openCart();
             await cartPage.checkout();
             await checkoutPage.fillDetails(CUSTOMER);
+            test.fail(true, 'error_user cannot type a last name');
             await checkoutPage.verifyLastName(CUSTOMER.lastName);
         },
     );
@@ -107,6 +106,6 @@ test.describe('Checkout: more than one product', () => {
         await cartPage.verifyHolds(BACKPACK, BIKE_LIGHT);
         await cartPage.checkout();
         await checkoutPage.enterDetails(CUSTOMER);
-        await checkoutPage.verifyTotals();
+        await checkoutPage.verifyTotals(2);
     });
 });

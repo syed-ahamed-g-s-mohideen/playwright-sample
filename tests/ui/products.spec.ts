@@ -1,4 +1,4 @@
-import { test } from '@fixtures/uiTest';
+import { expect, test } from '@fixtures/uiTest';
 import type { SortOrder } from '@pages/productsPage/productsPage';
 import { blockImages } from '@utils/playwrightUtils';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@utils/tags';
@@ -28,6 +28,8 @@ test.describe('Products', () => {
          */
         test(`Sorts by ${label}`, TEST_TAG_REGRESSION, async ({ productsPage }) => {
             await productsPage.open();
+            // The list opens sorted A to Z, so another order comes first.
+            await productsPage.sortBy('za');
             await productsPage.sortBy(order);
             await productsPage.verifySorted(order);
         });
@@ -37,10 +39,11 @@ test.describe('Products', () => {
      * Test Description: Blocks every picture and verifies that a product can still be added to the cart.
      */
     test('Still sells when pictures fail to load', TEST_TAG_REGRESSION, async ({ page, productsPage }) => {
-        await blockImages(page);
+        const blocked = await blockImages(page);
         await productsPage.open();
         await productsPage.addToCart('Sauce Labs Backpack');
         await productsPage.verifyCartCount(1);
+        expect(blocked.length).toBeGreaterThan(0);
     });
 });
 
@@ -52,11 +55,10 @@ test.describe('Products: known defect of the problem account', () => {
      * fail, and reports when the defect is fixed.
      */
     test('Shows each product its own picture', TEST_TAG_REGRESSION, async ({ loginPage, productsPage }) => {
-        test.fail(true, 'problem_user sees the same picture on every product');
-
         await loginPage.open();
         await loginPage.signIn(USERS.problem);
         await productsPage.verifyOpen();
+        test.fail(true, 'problem_user sees the same picture on every product');
         await productsPage.verifyOwnPictures();
     });
 });

@@ -55,13 +55,15 @@ test.describe('Booking API: bookings', () => {
          * Test Description: Searches by a date and verifies the result the documentation promises.
          */
         test(title, TEST_TAG_REGRESSION, async ({ bookingApi }) => {
-            test.fail(true, 'The date filters do not follow the documentation');
             const booking = buildBooking();
             const id = await bookingApi.createAndReturnId(booking);
 
             const found = await bookingApi.find({ lastname: booking.lastname, ...filter });
 
-            expect(await found.json()).toEqual([{ bookingid: id }]);
+            const ids = idListSchema.parse(await found.json());
+
+            test.fail(true, 'The date filters do not follow the documentation');
+            expect(ids).toEqual([{ bookingid: id }]);
         });
     }
 

@@ -2,8 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { readAmounts, toAmount, verifyPath } from '@utils/playwrightUtils';
 import selectors from './selectors';
 
-/** Who the order is for. */
-export type Customer = { firstName: string; lastName: string; postalCode: string };
+type Customer = { firstName: string; lastName: string; postalCode: string };
 
 /**
  * The three checkout steps: details, overview and confirmation.
@@ -11,11 +10,23 @@ export type Customer = { firstName: string; lastName: string; postalCode: string
 export class CheckoutPage {
     private readonly selectors: ReturnType<typeof selectors>;
 
-    /**
-     * @param page - The page under test.
-     */
     constructor(private readonly page: Page) {
         this.selectors = selectors(page);
+    }
+
+    /**
+     * Opens the details step. The browser must already be signed in.
+     */
+    async open() {
+        await this.page.goto('/checkout-step-one.html');
+    }
+
+    /**
+     * Verifies that the details form is shown.
+     */
+    async verifyOpen() {
+        await verifyPath(this.page, '/checkout-step-one.html');
+        await expect(this.selectors.firstName).toBeVisible();
     }
 
     /**
@@ -55,11 +66,12 @@ export class CheckoutPage {
 
     /**
      * Verifies that the sum matches the listed prices and that the total is the sum plus tax.
+     * @param lines - How many products the overview must list.
      */
-    async verifyTotals() {
+    async verifyTotals(lines: number) {
         await verifyPath(this.page, '/checkout-step-two.html');
-        // The amounts are read once, so the overview has to be on screen first.
-        await expect(this.selectors.total).toBeVisible();
+        // The amounts are read once, so every line has to be on screen first.
+        await expect(this.selectors.prices).toHaveCount(lines);
 
         const prices = await readAmounts(this.selectors.prices);
         const subtotal = toAmount(await this.selectors.subtotal.innerText());
