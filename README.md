@@ -53,14 +53,14 @@ tests/ui/, tests/api/         the tests
 
 ## Design choices
 
-- **Selectors apart from actions.** A page class calls `this.selectors.name`, so a changed page is
+- Selectors apart from actions. A page class calls `this.selectors.name`, so a changed page is
   fixed in one file.
-- **Each page stands alone.** There is no shared component layer. A selector repeated on two pages is
+- Each page stands alone. There is no shared component layer. A selector repeated on two pages is
   written twice, so a change to one page cannot break another. Only common helpers live in `utils`.
-- **Sign in once.** A setup project saves the session and the tests start from it. The sign-in tests
+- Sign in once. A setup project saves the session and the tests start from it. The sign-in tests
   start signed out.
-- **Every test makes its own data**, so tests run in parallel and in any order.
-- **A known defect is a test, not a comment.** It is expected to fail and reports when it is fixed.
+- Every test makes its own data, so tests run in parallel and in any order.
+- Known defects are tests marked to fail, so a fix shows up in the report.
 
 ## Pipeline
 
