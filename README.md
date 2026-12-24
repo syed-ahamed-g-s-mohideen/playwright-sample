@@ -9,13 +9,13 @@ It tests two public sites made for practice:
 
 ## What it covers
 
-| Area          | Tests                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------- |
-| Sign in       | Sign in and out, four refusals from one table, a signed-out visitor                   |
-| Products      | Every sort order, pictures blocked at the network, a known defect marked `test.fail`  |
-| Checkout      | A full order, totals against the listed prices, each required field                   |
-| Accessibility | axe scan of three pages against WCAG 2 A and AA                                       |
-| Booking API   | Access, create, search, replace, change, delete, refusal without a token, zod schemas |
+| Area          | Tests                                                                                |
+| ------------- | ------------------------------------------------------------------------------------ |
+| Sign in       | Sign in and out, four refusals from one table, a signed-out visitor                  |
+| Products      | Every sort order, pictures blocked at the network, a known defect marked `test.fail` |
+| Checkout      | A full order, totals, each required field, cart kept, a known defect                 |
+| Accessibility | axe scan of three pages against WCAG 2 A and AA                                      |
+| Booking API   | Access, create, search, change, delete, refusals, schemas, two date-filter defects   |
 
 The browser tests run on Chromium, Firefox, WebKit and a phone-sized Chrome.
 

@@ -26,6 +26,13 @@ export class CartPage {
     }
 
     /**
+     * Goes back to the product list.
+     */
+    async continueShopping() {
+        await this.selectors.continueShopping.click();
+    }
+
+    /**
      * Takes a product out of the cart.
      * @param name - Product name as listed.
      */

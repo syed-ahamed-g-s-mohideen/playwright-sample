@@ -73,12 +73,12 @@ export class BookingApi {
     }
 
     /**
-     * Searches bookings by surname.
-     * @param lastname - Surname to look for.
+     * Searches bookings.
+     * @param filters - Fields to filter by, such as lastname or checkin.
      * @returns The response.
      */
-    findByLastName(lastname: string) {
-        return this.request.get(endpoints.bookings, { params: { lastname } });
+    find(filters: Record<string, string>) {
+        return this.request.get(endpoints.bookings, { params: filters });
     }
 
     /**

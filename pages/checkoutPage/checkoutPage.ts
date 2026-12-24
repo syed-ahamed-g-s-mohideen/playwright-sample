@@ -22,11 +22,27 @@ export class CheckoutPage {
      * Fills the details and continues. An empty value leaves that box empty.
      * @param customer - Who the order is for.
      */
-    async enterDetails({ firstName, lastName, postalCode }: Customer) {
+    async enterDetails(customer: Customer) {
+        await this.fillDetails(customer);
+        await this.selectors.continueButton.click();
+    }
+
+    /**
+     * Fills the details and stays on the form.
+     * @param customer - Who the order is for.
+     */
+    async fillDetails({ firstName, lastName, postalCode }: Customer) {
         await this.selectors.firstName.fill(firstName);
         await this.selectors.lastName.fill(lastName);
         await this.selectors.postalCode.fill(postalCode);
-        await this.selectors.continueButton.click();
+    }
+
+    /**
+     * Verifies what the last name box holds.
+     * @param value - Expected content.
+     */
+    async verifyLastName(value: string) {
+        await expect(this.selectors.lastName).toHaveValue(value);
     }
 
     /**

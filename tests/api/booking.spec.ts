@@ -26,10 +26,44 @@ test.describe('Booking API: bookings', () => {
         const booking = buildBooking();
         const id = await bookingApi.createAndReturnId(booking);
 
-        const found = await bookingApi.findByLastName(booking.lastname);
+        const found = await bookingApi.find({ lastname: booking.lastname });
 
         expect(idListSchema.parse(await found.json())).toEqual([{ bookingid: id }]);
     });
+
+    /**
+     * Test Description: Searches from the day before the check-in and verifies that the booking is found.
+     */
+    test('Finds a booking that starts after the searched date', TEST_TAG_REGRESSION, async ({ bookingApi }) => {
+        const booking = buildBooking();
+        const id = await bookingApi.createAndReturnId(booking);
+
+        const found = await bookingApi.find({ lastname: booking.lastname, checkin: '2027-01-09' });
+
+        expect(idListSchema.parse(await found.json())).toEqual([{ bookingid: id }]);
+    });
+
+    // The documentation says both date filters return bookings on or after the date. The service does
+    // otherwise. These are expected to fail, and report when it is fixed.
+    const DATE_DEFECTS: { title: string; filter: Record<string, string> }[] = [
+        { title: 'Includes a booking that starts on the searched date', filter: { checkin: '2027-01-10' } },
+        { title: 'Includes a booking that ends after the searched date', filter: { checkout: '2027-01-11' } },
+    ];
+
+    for (const { title, filter } of DATE_DEFECTS) {
+        /**
+         * Test Description: Searches by a date and verifies the result the documentation promises.
+         */
+        test(title, TEST_TAG_REGRESSION, async ({ bookingApi }) => {
+            test.fail(true, 'The date filters do not follow the documentation');
+            const booking = buildBooking();
+            const id = await bookingApi.createAndReturnId(booking);
+
+            const found = await bookingApi.find({ lastname: booking.lastname, ...filter });
+
+            expect(await found.json()).toEqual([{ bookingid: id }]);
+        });
+    }
 
     /**
      * Test Description: Replaces a booking, changes one field and verifies what is stored after each.

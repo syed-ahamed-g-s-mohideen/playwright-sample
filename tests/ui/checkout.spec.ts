@@ -1,5 +1,6 @@
 import { test } from '@fixtures/uiTest';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@utils/tags';
+import { SIGNED_OUT_STATE, USERS } from '@utils/users';
 
 const BACKPACK = 'Sauce Labs Backpack';
 const BIKE_LIGHT = 'Sauce Labs Bike Light';
@@ -34,6 +35,23 @@ test.describe('Checkout', () => {
     });
 
     /**
+     * Test Description: Reloads the cart and verifies that the product is still in it.
+     */
+    test('Keeps the cart after a reload', TEST_TAG_REGRESSION, async ({ page, cartPage }) => {
+        await page.reload();
+        await cartPage.verifyHolds(BACKPACK);
+    });
+
+    /**
+     * Test Description: Goes back to the list from the cart and verifies that the count is unchanged.
+     */
+    test('Keeps the count when shopping continues', TEST_TAG_REGRESSION, async ({ cartPage, productsPage }) => {
+        await cartPage.continueShopping();
+        await productsPage.verifyOpen();
+        await productsPage.verifyCartCount(1);
+    });
+
+    /**
      * Test Description: Removes the product from the cart and verifies that the cart is empty.
      */
     test('Empties the cart', TEST_TAG_REGRESSION, async ({ cartPage }) => {
@@ -51,6 +69,30 @@ test.describe('Checkout', () => {
             await checkoutPage.verifyMissing(label);
         });
     }
+});
+
+test.describe('Checkout: known defect of the error account', () => {
+    test.use({ storageState: SIGNED_OUT_STATE });
+
+    /**
+     * Test Description: The last name box of this account takes no typing. The test is expected to fail,
+     * and reports when the defect is fixed.
+     */
+    test(
+        'Keeps the typed last name',
+        TEST_TAG_REGRESSION,
+        async ({ loginPage, productsPage, cartPage, checkoutPage }) => {
+            test.fail(true, 'error_user cannot type a last name');
+
+            await loginPage.open();
+            await loginPage.signIn(USERS.error);
+            await productsPage.addToCart(BACKPACK);
+            await productsPage.openCart();
+            await cartPage.checkout();
+            await checkoutPage.fillDetails(CUSTOMER);
+            await checkoutPage.verifyLastName(CUSTOMER.lastName);
+        },
+    );
 });
 
 test.describe('Checkout: more than one product', () => {
