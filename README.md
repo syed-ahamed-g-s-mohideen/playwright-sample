@@ -1,46 +1,70 @@
-# Playwright sample
+# Playwright end-to-end suite
 
-Browser and API tests written in Playwright and TypeScript, run on every push by GitHub Actions.
+Browser and API tests in Playwright and TypeScript, with GitHub Actions running them.
 
-They run against two public sites made for test practice:
+It tests two public sites made for practice:
 
 - [Sauce Demo](https://www.saucedemo.com), an online shop, for the browser tests
 - [Restful Booker](https://restful-booker.herokuapp.com), a hotel booking API, for the API tests
 
+## What it covers
+
+| Area          | Tests                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------- |
+| Sign in       | Sign in and out, four refusals from one table, a signed-out visitor                   |
+| Products      | Every sort order, pictures blocked at the network, a known defect marked `test.fail`  |
+| Checkout      | A full order, totals against the listed prices, each required field                   |
+| Accessibility | axe scan of three pages against WCAG 2 A and AA                                       |
+| Booking API   | Access, create, search, replace, change, delete, refusal without a token, zod schemas |
+
+The browser tests run on Chromium, Firefox, WebKit and a phone-sized Chrome.
+
 ## Run it
 
-You need Node 20 or later.
+You need Node 22.22.2 or later 22, or 24.15 and later.
 
 ```bash
-npm install
-npx playwright install chromium
+npm ci
+npx playwright install
 npm test
 ```
 
-| Command            | What it does                     |
-| ------------------ | -------------------------------- |
-| `npm test`         | Runs every test                  |
-| `npm run test:ui`  | Runs the browser tests only      |
-| `npm run test:api` | Runs the API tests only          |
-| `npm run report`   | Opens the report of the last run |
+| Command              | What it does                                 |
+| -------------------- | -------------------------------------------- |
+| `npm test`           | Every test on every browser                  |
+| `npm run test:smoke` | Critical paths, Chromium and API             |
+| `npm run test:ui`    | Browser tests on Chromium                    |
+| `npm run test:api`   | API tests                                    |
+| `npm run report`     | Opens the report of the last run             |
+| `npm run lint`       | ESLint with type, Playwright and JSDoc rules |
+| `npm run typecheck`  | TypeScript check                             |
 
 ## How it is organized
 
-| Folder      | What is in it                                          |
-| ----------- | ------------------------------------------------------ |
-| `tests/ui`  | Browser tests                                          |
-| `tests/api` | API tests                                              |
-| `pages`     | Page objects: where things are on each page            |
-| `api`       | The booking API client and its test data               |
-| `fixtures`  | Shared setup, such as a page that is already signed in |
+```text
+pages/<page>/selectors.ts     where things are on that page
+pages/<page>/<page>.ts        what a user does there and what is verified
+api/bookingApi/               endpoints, schemas, test data and the client
+utils/                        helpers shared by more than one page
+fixtures/                     page objects and the API client, handed to tests
+tests/setup/                  signs in once and saves the session
+tests/ui/, tests/api/         the tests
+```
 
 ## Design choices
 
-- **Tests hold the checks, page objects hold the locators.** A changed page is fixed in one place,
-  and each test still shows what it proves.
-- **Fixtures instead of `beforeEach`.** A test asks for `productsPage` and starts signed in. Tests
-  stay independent, so they run in parallel.
-- **The API client returns the raw response.** The same client serves tests that expect success and
-  tests that expect a refusal.
-- **No fixed waits.** Playwright's own waiting assertions are used throughout.
-- **A trace is kept when a browser test fails**, so a failure in CI can be replayed step by step.
+- **Selectors apart from actions.** A page class calls `this.selectors.name`, so a changed page is
+  fixed in one file.
+- **Each page stands alone.** There is no shared component layer. A selector repeated on two pages is
+  written twice, so a change to one page cannot break another. Only common helpers live in `utils`.
+- **Sign in once.** A setup project saves the session and the tests start from it. The sign-in tests
+  start signed out.
+- **Every test makes its own data**, so tests run in parallel and in any order.
+- **A known defect is a test, not a comment.** It is expected to fail and reports when it is fixed.
+
+## Pipeline
+
+| When                   | What runs                                                                |
+| ---------------------- | ------------------------------------------------------------------------ |
+| Push and pull request  | Lint, format and type check, then the smoke tests                        |
+| Mondays, and on demand | Lint and types, then the full suite in three shards with one HTML report |

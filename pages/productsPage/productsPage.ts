@@ -1,0 +1,109 @@
+import { expect, type Page } from '@playwright/test';
+import { readAmounts, verifyPath } from '@utils/playwrightUtils';
+import selectors from './selectors';
+
+/** Orders the sort list offers. */
+export type SortOrder = 'az' | 'za' | 'lohi' | 'hilo';
+
+/**
+ * The product list.
+ */
+export class ProductsPage {
+    private readonly selectors: ReturnType<typeof selectors>;
+
+    /**
+     * @param page - The page under test.
+     */
+    constructor(private readonly page: Page) {
+        this.selectors = selectors(page);
+    }
+
+    /**
+     * Opens the page. The browser must already be signed in.
+     */
+    async open() {
+        await this.page.goto('/inventory.html');
+    }
+
+    /**
+     * Verifies that the list is shown.
+     */
+    async verifyOpen() {
+        await verifyPath(this.page, '/inventory.html');
+        await expect(this.selectors.title).toHaveText('Products');
+    }
+
+    /**
+     * Verifies how many products are listed.
+     * @param count - Expected number.
+     */
+    async verifyProductCount(count: number) {
+        await expect(this.selectors.items).toHaveCount(count);
+    }
+
+    /**
+     * Sorts the list.
+     * @param order - Order to pick.
+     */
+    async sortBy(order: SortOrder) {
+        await this.selectors.sort.selectOption(order);
+    }
+
+    /**
+     * Verifies that the list is in the picked order.
+     * @param order - Order that was picked.
+     */
+    async verifySorted(order: SortOrder) {
+        const byPrice = order === 'lohi' || order === 'hilo';
+        const shown = byPrice ? await readAmounts(this.selectors.prices) : await this.selectors.names.allTextContents();
+        const expected = [...shown].sort((a, b) =>
+            typeof a === 'number' ? a - (b as number) : a.localeCompare(b as string),
+        );
+
+        if (order === 'za' || order === 'hilo') expected.reverse();
+        expect(shown).toHaveLength(6);
+        expect(shown).toEqual(expected);
+    }
+
+    /**
+     * Adds products to the cart.
+     * @param names - Product names as listed.
+     */
+    async addToCart(...names: string[]) {
+        for (const name of names) await this.selectors.addToCart(name).click();
+    }
+
+    /**
+     * Verifies the number shown on the cart.
+     * @param count - Expected number.
+     */
+    async verifyCartCount(count: number) {
+        await expect(this.selectors.cartCount).toHaveText(String(count));
+    }
+
+    /**
+     * Verifies that each product has a picture of its own.
+     */
+    async verifyOwnPictures() {
+        const sources = await this.selectors.pictures.evaluateAll((images) =>
+            images.map((image) => image.getAttribute('src')),
+        );
+
+        expect(new Set(sources).size).toBe(sources.length);
+    }
+
+    /**
+     * Opens the cart.
+     */
+    async openCart() {
+        await this.selectors.cartLink.click();
+    }
+
+    /**
+     * Signs out through the side menu.
+     */
+    async logout() {
+        await this.selectors.menuButton.click();
+        await this.selectors.logout.click();
+    }
+}

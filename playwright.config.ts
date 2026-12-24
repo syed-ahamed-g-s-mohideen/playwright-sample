@@ -1,32 +1,49 @@
 import { defineConfig, devices } from '@playwright/test';
+import { SIGNED_IN_STATE } from './utils/users';
+
+const SHOP_URL = 'https://www.saucedemo.com';
+const API_URL = 'https://restful-booker.herokuapp.com';
+
+/**
+ * A browser project of the shop tests. Each starts from the session the setup project saved.
+ * @param name - Project name.
+ * @param device - Device to copy.
+ * @returns The project.
+ */
+function browser(name: string, device: keyof typeof devices) {
+    return {
+        name,
+        testDir: './tests/ui',
+        dependencies: ['setup'],
+        use: { ...devices[device], baseURL: SHOP_URL, storageState: SIGNED_IN_STATE },
+    };
+}
 
 export default defineConfig({
-  testDir: './tests',
-  fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI
-    ? [['github'], ['html', { open: 'never' }]]
-    : [['list'], ['html', { open: 'never' }]],
-  projects: [
-    {
-      name: 'browser',
-      testDir: './tests/ui',
-      use: {
-        ...devices['Desktop Chrome'],
-        baseURL: 'https://www.saucedemo.com',
-        testIdAttribute: 'data-test',
+    fullyParallel: true,
+    // Public practice sites can be slow to load, above all with several browsers at once.
+    timeout: 60_000,
+    forbidOnly: !!process.env.CI,
+    retries: process.env.CI ? 2 : 0,
+    workers: process.env.CI ? 2 : 4,
+    reporter: process.env.SHARDED
+        ? [['github'], ['blob']]
+        : [[process.env.CI ? 'github' : 'list'], ['html', { open: 'never' }]],
+    use: {
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
-      },
+        video: 'retain-on-failure',
     },
-    {
-      name: 'api',
-      testDir: './tests/api',
-      use: {
-        baseURL: 'https://restful-booker.herokuapp.com',
-        extraHTTPHeaders: { Accept: 'application/json' },
-      },
-    },
-  ],
+    projects: [
+        { name: 'setup', testDir: './tests/setup', testMatch: '*.setup.ts', use: { baseURL: SHOP_URL } },
+        browser('chromium', 'Desktop Chrome'),
+        browser('firefox', 'Desktop Firefox'),
+        browser('webkit', 'Desktop Safari'),
+        browser('mobile', 'Pixel 7'),
+        {
+            name: 'api',
+            testDir: './tests/api',
+            use: { baseURL: API_URL, extraHTTPHeaders: { Accept: 'application/json' } },
+        },
+    ],
 });
