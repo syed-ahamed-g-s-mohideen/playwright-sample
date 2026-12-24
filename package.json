@@ -1,6 +1,8 @@
 {
   "name": "playwright-sample",
   "version": "1.0.0",
+  "license": "MIT",
+  "author": "Syed Ahamed G S Mohideen",
   "private": true,
   "description": "Browser and API tests in Playwright and TypeScript",
   "scripts": {
