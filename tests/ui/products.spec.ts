@@ -19,6 +19,7 @@ test.describe('Products', () => {
         await productsPage.open();
         await productsPage.verifyOpen();
         await productsPage.verifyProductCount(6);
+        await productsPage.verifyPictureCount(6);
         await productsPage.verifyOwnPictures();
     });
 
@@ -58,6 +59,7 @@ test.describe('Products: known defect of the problem account', () => {
         await loginPage.open();
         await loginPage.signIn(USERS.problem);
         await productsPage.verifyOpen();
+        await productsPage.verifyPictureCount(6);
         test.fail(true, 'problem_user sees the same picture on every product');
         await productsPage.verifyOwnPictures();
     });

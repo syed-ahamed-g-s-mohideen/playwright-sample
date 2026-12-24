@@ -78,10 +78,17 @@ export class ProductsPage {
     }
 
     /**
+     * Verifies how many pictures are shown.
+     * @param count - Expected number.
+     */
+    async verifyPictureCount(count: number) {
+        await expect(this.selectors.pictures).toHaveCount(count);
+    }
+
+    /**
      * Verifies that each product has a picture of its own.
      */
     async verifyOwnPictures() {
-        await expect(this.selectors.pictures).toHaveCount(6);
         const sources = await this.selectors.pictures.evaluateAll((images) =>
             images.map((image) => image.getAttribute('src')),
         );
