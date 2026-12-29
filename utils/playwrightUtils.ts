@@ -64,13 +64,20 @@ export async function blockImages(page: Page) {
     return blocked;
 }
 
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
 /**
- * Runs an accessibility scan of the open page against WCAG 2 A and AA.
+ * Runs an accessibility scan of the open page against WCAG 2.0, 2.1 and 2.2 A and AA.
  * @param page - The page under test.
- * @returns The ids of the rules that are broken, sorted.
+ * @returns Each broken rule id with its affected element targets, sorted by rule id.
  */
 export async function findAccessibilityViolations(page: Page) {
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
 
-    return violations.map((violation) => violation.id).sort();
+    return violations
+        .map((violation) => ({
+            id: violation.id,
+            nodes: violation.nodes.map((node) => node.target.join(' ')),
+        }))
+        .sort((a, b) => a.id.localeCompare(b.id));
 }

@@ -17,7 +17,7 @@ It tests two public sites made for practice:
 | Sign in       | Sign in and out, four refusals from one table, a signed-out visitor                  |
 | Products      | Every sort order, pictures blocked at the network, a known defect marked `test.fail` |
 | Checkout      | A full order, totals, each required field, cart kept, a known defect                 |
-| Accessibility | axe scan of three pages against WCAG 2 A and AA                                      |
+| Accessibility | axe scan of six pages against WCAG 2.0, 2.1 and 2.2 A and AA                         |
 | Booking API   | Access, create, search, change, delete, refusals, schemas, two date-filter defects   |
 
 The browser tests run on Chromium, Firefox, WebKit and a phone-sized Chrome.
