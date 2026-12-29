@@ -32,6 +32,7 @@ export default defineConfig({
         ? [['github'], ['blob']]
         : [[process.env.CI ? 'github' : 'list'], ['html', { open: 'never' }]],
     use: {
+        testIdAttribute: 'data-test',
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
         video: 'retain-on-failure',
