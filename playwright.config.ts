@@ -24,7 +24,9 @@ export default defineConfig({
     // Public practice sites can be slow to load, above all with several browsers at once.
     timeout: 60_000,
     forbidOnly: !!process.env.CI,
-    retries: process.env.CI ? 2 : 0,
+    retries: process.env.CI ? 1 : 0,
+    // Fail pull requests on flaky tests; other CI runs still name them via the github reporter notice.
+    failOnFlakyTests: process.env.GITHUB_EVENT_NAME === 'pull_request',
     workers: process.env.CI ? 2 : 4,
     reporter: process.env.SHARDED
         ? [['github'], ['blob']]
