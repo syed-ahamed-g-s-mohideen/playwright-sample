@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { readAmounts, verifyPath } from '@utils/playwrightUtils';
+import { readAmounts, toCents, verifyPath } from '@utils/playwrightUtils';
 import selectors from './selectors';
 
 export type SortOrder = 'az' | 'za' | 'lohi' | 'hilo';
@@ -67,6 +67,18 @@ export class ProductsPage {
      */
     async addToCart(...names: string[]) {
         for (const name of names) await this.selectors.addToCart(name).click();
+    }
+
+    /**
+     * Reads the prices of the named products in whole cents.
+     * @param names - Product names as listed.
+     * @returns The prices in cents, in the same order as the names.
+     */
+    async readPrices(...names: string[]) {
+        const prices: number[] = [];
+
+        for (const name of names) prices.push(toCents(await this.selectors.price(name).innerText()));
+        return prices;
     }
 
     /**

@@ -20,12 +20,33 @@ export function toAmount(text: string) {
 }
 
 /**
+ * Reads a dollar label such as "Item total: $39.98" as whole cents.
+ * @param text - The label.
+ * @returns The amount in cents.
+ */
+export function toCents(text: string) {
+    const match = text.match(/\$(\d+)\.(\d{2})/);
+
+    if (!match) throw new Error(`No dollar amount found in "${text}"`);
+    return Number(match[1]) * 100 + Number(match[2]);
+}
+
+/**
  * Reads every price a locator matches, in page order.
  * @param prices - Locator of the price labels.
  * @returns The amounts.
  */
 export async function readAmounts(prices: Locator) {
     return (await prices.allTextContents()).map(toAmount);
+}
+
+/**
+ * Reads every price a locator matches as whole cents, in page order.
+ * @param prices - Locator of the price labels.
+ * @returns The amounts in cents.
+ */
+export async function readCents(prices: Locator) {
+    return (await prices.allTextContents()).map(toCents);
 }
 
 /**

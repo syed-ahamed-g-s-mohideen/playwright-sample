@@ -25,11 +25,15 @@ test.describe('Checkout', () => {
     /**
      * Test Description: Orders a product and verifies the totals and the confirmation.
      */
-    test('Places an order', TEST_TAG_SMOKE, async ({ cartPage, checkoutPage }) => {
+    test('Places an order', TEST_TAG_SMOKE, async ({ productsPage, cartPage, checkoutPage }) => {
+        await productsPage.open();
+        const expectedPrices = await productsPage.readPrices(BACKPACK);
+
+        await productsPage.openCart();
         await cartPage.verifyHolds(BACKPACK);
         await cartPage.checkout();
         await checkoutPage.enterDetails(CUSTOMER);
-        await checkoutPage.verifyTotals(1);
+        await checkoutPage.verifyTotals(expectedPrices);
         await checkoutPage.finish();
         await checkoutPage.verifyComplete();
     });
@@ -100,12 +104,14 @@ test.describe('Checkout: more than one product', () => {
      */
     test('Adds up the prices', TEST_TAG_REGRESSION, async ({ productsPage, cartPage, checkoutPage }) => {
         await productsPage.open();
+        const expectedPrices = await productsPage.readPrices(BACKPACK, BIKE_LIGHT);
+
         await productsPage.addToCart(BACKPACK, BIKE_LIGHT);
         await productsPage.verifyCartCount(2);
         await productsPage.openCart();
         await cartPage.verifyHolds(BACKPACK, BIKE_LIGHT);
         await cartPage.checkout();
         await checkoutPage.enterDetails(CUSTOMER);
-        await checkoutPage.verifyTotals(2);
+        await checkoutPage.verifyTotals(expectedPrices);
     });
 });
