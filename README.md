@@ -1,5 +1,8 @@
 # Playwright end-to-end suite
 
+[![Tests](https://github.com/syed-ahamed-g-s-mohideen/playwright-sample/actions/workflows/tests.yml/badge.svg)](https://github.com/syed-ahamed-g-s-mohideen/playwright-sample/actions/workflows/tests.yml)
+[Latest test report](https://syed-ahamed-g-s-mohideen.github.io/playwright-sample/)
+
 Browser and API tests in Playwright and TypeScript, with GitHub Actions running them.
 
 It tests two public sites made for practice:
@@ -65,7 +68,7 @@ tests/ui/, tests/api/         the tests
 
 ## Pipeline
 
-| When                   | What runs                                                                |
-| ---------------------- | ------------------------------------------------------------------------ |
-| Push and pull request  | Lint, format and type check, then the smoke tests                        |
-| Mondays, and on demand | Lint and types, then the full suite in three shards with one HTML report |
+| When                   | What runs                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| Push and pull request  | Lint, format and type check, then the smoke tests                                                 |
+| Mondays, and on demand | Lint and types, then the full suite in three shards; merged HTML report published to GitHub Pages |
