@@ -51,14 +51,19 @@ export class ProductsPage {
      */
     async verifySorted(order: SortOrder) {
         const byPrice = order === 'lohi' || order === 'hilo';
-        const shown = byPrice ? await readAmounts(this.selectors.prices) : await this.selectors.names.allTextContents();
-        const expected = [...shown].sort((a, b) =>
-            typeof a === 'number' ? a - (b as number) : a.localeCompare(b as string),
-        );
 
-        if (order === 'za' || order === 'hilo') expected.reverse();
-        expect(shown).toHaveLength(6);
-        expect(shown).toEqual(expected);
+        await expect(async () => {
+            const shown = byPrice
+                ? await readAmounts(this.selectors.prices)
+                : await this.selectors.names.allTextContents();
+            const expected = [...shown].sort((a, b) =>
+                typeof a === 'number' ? a - (b as number) : a.localeCompare(b as string),
+            );
+
+            if (order === 'za' || order === 'hilo') expected.reverse();
+            expect(shown).toHaveLength(6);
+            expect(shown).toEqual(expected);
+        }).toPass();
     }
 
     /**
