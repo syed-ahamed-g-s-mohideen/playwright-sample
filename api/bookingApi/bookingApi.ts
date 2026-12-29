@@ -16,7 +16,7 @@ export class BookingApi {
      * @param credentials - Account to ask with.
      * @returns The response.
      */
-    auth(credentials = ADMIN) {
+    auth(credentials: Record<string, unknown> = ADMIN) {
         return this.request.post(endpoints.auth, { data: credentials });
     }
 
@@ -44,7 +44,7 @@ export class BookingApi {
      * @param booking - What to book.
      * @returns The response.
      */
-    create(booking: Booking) {
+    create(booking: Booking | Record<string, unknown>) {
         return this.request.post(endpoints.bookings, { data: booking });
     }
 
@@ -85,7 +85,7 @@ export class BookingApi {
      * @param token - Token from auth. Leave out to send none.
      * @returns The response.
      */
-    replace(id: number, booking: Booking, token?: string) {
+    replace(id: number, booking: Booking | Record<string, unknown>, token?: string) {
         return this.request.put(endpoints.booking(id), { data: booking, headers: tokenHeader(token) });
     }
 
@@ -96,7 +96,7 @@ export class BookingApi {
      * @param token - Token from auth. Leave out to send none.
      * @returns The response.
      */
-    update(id: number, changes: Partial<Booking>, token?: string) {
+    update(id: number, changes: Partial<Booking> | Record<string, unknown>, token?: string) {
         return this.request.patch(endpoints.booking(id), { data: changes, headers: tokenHeader(token) });
     }
 

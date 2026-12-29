@@ -10,14 +10,24 @@ test.describe('Booking API: access', () => {
         expect((await bookingApi.ping()).status()).toBe(201);
     });
 
-    /**
-     * Test Description: Asks for a token with a wrong password. The API answers 200 and puts the refusal
-     * in the body, so the body is what is checked.
-     */
-    test('Gives no token for a wrong password', TEST_TAG_REGRESSION, async ({ bookingApi }) => {
-        const response = await bookingApi.auth({ ...ADMIN, password: 'wrong' });
+    const BAD_AUTH_BODIES: { title: string; body: Record<string, unknown> }[] = [
+        { title: 'Gives no token for a wrong password', body: { ...ADMIN, password: 'wrong' } },
+        { title: 'Gives no token without a password', body: { username: ADMIN.username } },
+        { title: 'Gives no token without a username', body: { password: ADMIN.password } },
+        { title: 'Gives no token for an empty body', body: {} },
+        { title: 'Gives no token for wrong field types', body: { username: 123, password: true } },
+    ];
 
-        expect(response.status()).toBe(200);
-        expect(await response.json()).toEqual({ reason: 'Bad credentials' });
-    });
+    for (const { title, body } of BAD_AUTH_BODIES) {
+        /**
+         * Test Description: Asks for a token with invalid credentials. The API answers 200 and puts the
+         * refusal in the body, so the body is what is checked.
+         */
+        test(title, TEST_TAG_REGRESSION, async ({ bookingApi }) => {
+            const response = await bookingApi.auth(body);
+
+            expect(response.status()).toBe(200);
+            expect(await response.json()).toEqual({ reason: 'Bad credentials' });
+        });
+    }
 });
