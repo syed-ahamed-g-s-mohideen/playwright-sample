@@ -1,11 +1,18 @@
 import { expect, type Page } from '@playwright/test';
-import { formatCents, requireChoice, requireExpectations, verifyBadge, verifyPath } from '@utils/playwrightUtils';
+import {
+    formatCents,
+    requireChoice,
+    requireExpectations,
+    verifyBadge,
+    verifyPath,
+    verifyTexts,
+} from '@utils/playwrightUtils';
 import selectors from './selectors';
 
 const PROCEED_TO = { checkout: '/checkout-step-one.html', continueShopping: '/inventory.html' } as const;
 
 /**
- * What to do in the cart. A value left out is left alone.
+ * Cart actions; omitted keys are skipped.
  */
 export type CartChanges = {
     remove?: string[];
@@ -13,20 +20,20 @@ export type CartChanges = {
 };
 
 /**
- * What the cart must show. A value left out is not checked.
+ * Cart checks; omitted keys are skipped.
  */
 export type CartState = {
     /**
-     * Product names, in the order they were added. An empty list means an empty cart.
+     * In added order; empty for an empty cart.
      */
     names?: string[];
     quantities?: number[];
     /**
-     * Price of each product in whole cents.
+     * Unit prices in cents.
      */
     prices?: number[];
     /**
-     * 0 means that the cart shows no number.
+     * 0 for no badge.
      */
     cartCount?: number;
 };
@@ -38,15 +45,15 @@ export class CartPage {
     private readonly selectors: ReturnType<typeof selectors>;
 
     /**
-     * Binds the page object to a browser page.
-     * @param page - The page under test.
+     * Takes the page.
+     * @param page - Browser page.
      */
     constructor(private readonly page: Page) {
         this.selectors = selectors(page);
     }
 
     /**
-     * Opens the page and waits for the cart. The browser must already be signed in.
+     * Opens the cart, signed in.
      */
     async open() {
         await this.page.goto('/cart.html');
@@ -54,10 +61,10 @@ export class CartPage {
     }
 
     /**
-     * Works the cart: takes products out, then leaves for the next page. Each step waits for the page to show it.
-     * @param config - What to do.
-     * @param config.remove - Names of the products to take out.
-     * @param config.proceed - Where to go afterwards: 'checkout' or 'continueShopping'.
+     * Removes products and optionally leaves.
+     * @param config - Actions.
+     * @param config.remove - Product names.
+     * @param config.proceed - 'checkout' or 'continueShopping'.
      * @example
      * await cartPage.configureCart({ remove: ['Sauce Labs Backpack'], proceed: 'checkout' });
      */
@@ -74,12 +81,12 @@ export class CartPage {
     }
 
     /**
-     * Verifies that the cart is shown, and what it holds.
-     * @param expected - What the cart must show.
-     * @param expected.names - Product names, in the order they were added. An empty list means an empty cart.
-     * @param expected.quantities - Pieces of each product, in the same order.
-     * @param expected.prices - Price of each product in whole cents, in the same order.
-     * @param expected.cartCount - Number on the cart. 0 means that no number is shown.
+     * Verifies the cart.
+     * @param expected - Checks.
+     * @param expected.names - In added order; empty for none.
+     * @param expected.quantities - Same order.
+     * @param expected.prices - Cents, same order.
+     * @param expected.cartCount - 0 for no badge.
      * @example
      * await cartPage.checkCart({ names: ['Sauce Labs Backpack'], quantities: [1], cartCount: 1 });
      */
@@ -89,11 +96,11 @@ export class CartPage {
 
         await verifyPath(this.page, '/cart.html');
         await expect(this.selectors.title).toHaveText('Your Cart');
-        if (names !== undefined) await expect(this.selectors.names).toHaveText(names);
-        if (quantities !== undefined) await expect(this.selectors.quantities).toHaveText(quantities.map(String));
-        if (prices !== undefined) {
-            await expect(this.selectors.prices).toHaveText(prices.map(formatCents));
-        }
+        await verifyTexts([
+            [this.selectors.names, names],
+            [this.selectors.quantities, quantities?.map(String)],
+            [this.selectors.prices, prices?.map(formatCents)],
+        ]);
         if (cartCount !== undefined) await verifyBadge(this.selectors.cartCount, cartCount);
     }
 }

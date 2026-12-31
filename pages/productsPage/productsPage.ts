@@ -16,11 +16,11 @@ const PROCEED = ['cart', 'signOut'] as const;
 export type SortOrder = (typeof SORT_ORDERS)[number];
 
 /**
- * What to do on the product list. A value left out is left alone.
+ * Product list actions; omitted keys are skipped.
  */
 export type ProductListChanges = {
     /**
-     * Order to pick, or several to pick one after another.
+     * One order, or several in turn.
      */
     sortBy?: SortOrder | SortOrder[];
     add?: string[];
@@ -29,20 +29,20 @@ export type ProductListChanges = {
 };
 
 /**
- * What the product list must show. A value left out is not checked.
+ * Product list checks; omitted keys are skipped.
  */
 export type ProductListState = {
     count?: number;
     names?: string[];
     /**
-     * Price in whole cents of some products, by name.
+     * Cents by product name.
      */
     prices?: Record<string, number>;
     sortedBy?: SortOrder;
     inCart?: string[];
     notInCart?: string[];
     /**
-     * 0 means that the cart shows no number.
+     * 0 for no badge.
      */
     cartCount?: number;
     pictureCount?: number;
@@ -56,15 +56,15 @@ export class ProductsPage {
     private readonly selectors: ReturnType<typeof selectors>;
 
     /**
-     * Binds the page object to a browser page.
-     * @param page - The page under test.
+     * Takes the page.
+     * @param page - Browser page.
      */
     constructor(private readonly page: Page) {
         this.selectors = selectors(page);
     }
 
     /**
-     * Opens the page and waits for the list. The browser must already be signed in.
+     * Opens the list, signed in.
      */
     async open() {
         await this.page.goto('/inventory.html');
@@ -72,13 +72,12 @@ export class ProductsPage {
     }
 
     /**
-     * Works the product list: sorts it, adds and removes products, then leaves it. Each step waits for the page to
-     * show it.
-     * @param config - What to do.
-     * @param config.sortBy - Order to pick: 'az', 'za', 'lohi' or 'hilo', or a list of them picked one after another.
-     * @param config.add - Names of the products to put in the cart.
-     * @param config.remove - Names of the products to take out of the cart.
-     * @param config.proceed - 'cart' to open the cart, or 'signOut' through the side menu to the sign-in form.
+     * Sorts, adds, removes, then optionally leaves.
+     * @param config - Actions.
+     * @param config.sortBy - 'az', 'za', 'lohi', 'hilo' or a list.
+     * @param config.add - Names to add.
+     * @param config.remove - Names to remove.
+     * @param config.proceed - 'cart' or 'signOut'.
      * @example
      * await productsPage.configureProducts({ add: ['Sauce Labs Backpack'], proceed: 'cart' });
      */
@@ -88,22 +87,28 @@ export class ProductsPage {
         if (sortBy !== undefined) await this.configureSort([sortBy].flat());
         if (add !== undefined) await this.configureAdded(add);
         if (remove !== undefined) await this.configureRemoved(remove);
-        if (proceed === 'cart') await this.openCart();
-        if (proceed === 'signOut') await this.signOut();
+        switch (proceed) {
+            case 'cart':
+                await this.openCart();
+                break;
+            case 'signOut':
+                await this.signOut();
+                break;
+        }
     }
 
     /**
-     * Verifies that the list is shown, and what it holds.
-     * @param expected - What the list must show.
-     * @param expected.count - Number of products listed.
-     * @param expected.names - Every product name, in list order.
-     * @param expected.prices - Price in whole cents of some products, by name.
-     * @param expected.sortedBy - Order the list must be in.
-     * @param expected.inCart - Products that must offer "Remove".
-     * @param expected.notInCart - Products that must offer "Add to cart".
-     * @param expected.cartCount - Number on the cart. 0 means that no number is shown.
-     * @param expected.pictureCount - Number of pictures shown.
-     * @param expected.hasOwnPictures - True when every product must have a picture of its own.
+     * Verifies the product list.
+     * @param expected - Checks.
+     * @param expected.count - Products listed.
+     * @param expected.names - All, in order.
+     * @param expected.prices - Cents by name.
+     * @param expected.sortedBy - Sort order.
+     * @param expected.inCart - Names offering "Remove".
+     * @param expected.notInCart - Names offering "Add to cart".
+     * @param expected.cartCount - 0 for no badge.
+     * @param expected.pictureCount - Pictures shown.
+     * @param expected.hasOwnPictures - No shared pictures.
      * @example
      * await productsPage.checkProducts({ cartCount: 1, inCart: ['Sauce Labs Backpack'] });
      */
@@ -123,8 +128,8 @@ export class ProductsPage {
     }
 
     /**
-     * Picks orders in the sort list, one after another.
-     * @param orders - Orders to pick.
+     * Applies sort orders in turn.
+     * @param orders - Sort orders.
      */
     private async configureSort(orders: SortOrder[]) {
         for (const order of orders) {
@@ -135,7 +140,7 @@ export class ProductsPage {
     }
 
     /**
-     * Opens the cart from the page header.
+     * Opens the cart.
      */
     private async openCart() {
         await this.selectors.cartLink.click();
@@ -143,7 +148,7 @@ export class ProductsPage {
     }
 
     /**
-     * Signs out through the side menu and waits for the sign-in form.
+     * Signs out through the menu.
      */
     private async signOut() {
         await this.selectors.menuButton.click();
@@ -152,8 +157,8 @@ export class ProductsPage {
     }
 
     /**
-     * Puts products in the cart.
-     * @param names - Product names as listed.
+     * Adds products.
+     * @param names - Product names.
      */
     private async configureAdded(names: string[]) {
         for (const name of names) {
@@ -163,8 +168,8 @@ export class ProductsPage {
     }
 
     /**
-     * Takes products out of the cart.
-     * @param names - Product names as listed.
+     * Removes products.
+     * @param names - Product names.
      */
     private async configureRemoved(names: string[]) {
         for (const name of names) {
@@ -174,11 +179,11 @@ export class ProductsPage {
     }
 
     /**
-     * Verifies the price and the cart button of single products.
-     * @param expected - What the list must show.
-     * @param expected.prices - Price in whole cents, by product name.
-     * @param expected.inCart - Products that must offer "Remove".
-     * @param expected.notInCart - Products that must offer "Add to cart".
+     * Verifies price and button per product.
+     * @param expected - Checks.
+     * @param expected.prices - Cents by name.
+     * @param expected.inCart - Names offering "Remove".
+     * @param expected.notInCart - Names offering "Add to cart".
      */
     private async checkCards({ prices = {}, inCart = [], notInCart = [] }: ProductListState) {
         for (const [name, cents] of Object.entries(prices)) {
@@ -189,8 +194,8 @@ export class ProductsPage {
     }
 
     /**
-     * Verifies that all six products are listed in an order.
-     * @param order - Order the list must be in.
+     * Verifies the order of all six products.
+     * @param order - Sort order.
      */
     private async checkOrder(order: SortOrder) {
         const byPrice = order === 'lohi' || order === 'hilo';
@@ -207,7 +212,7 @@ export class ProductsPage {
     }
 
     /**
-     * Verifies that no two products share a picture.
+     * Verifies no picture is shared.
      */
     private async checkOwnPictures() {
         const sources = await this.selectors.pictures.evaluateAll((images) =>

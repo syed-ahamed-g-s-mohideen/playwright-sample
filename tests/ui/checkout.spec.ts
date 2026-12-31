@@ -19,7 +19,7 @@ const REQUIRED = [
 
 test.describe('Checkout', () => {
     /**
-     * Adds one product and opens the cart before each test.
+     * Adds a product and opens the cart.
      */
     test.beforeEach('Put a product in the cart', async ({ productsPage }) => {
         await productsPage.open();
@@ -27,8 +27,7 @@ test.describe('Checkout', () => {
     });
 
     /**
-     * Test Description: Orders a product and verifies the totals, the confirmation and that the cart is empty
-     * afterwards.
+     * Test Description: totals, confirmation and an emptied cart.
      */
     test('Places an order', TEST_TAG_SMOKE, async ({ productsPage, cartPage, checkoutPage }) => {
         const expectedPrices = [CATALOG[BACKPACK]];
@@ -53,7 +52,7 @@ test.describe('Checkout', () => {
     });
 
     /**
-     * Test Description: Reloads the cart and verifies that the product is still in it.
+     * Test Description: the product survives a reload.
      */
     test('Keeps the cart after a reload', TEST_TAG_REGRESSION, async ({ page, cartPage }) => {
         await page.reload();
@@ -61,7 +60,7 @@ test.describe('Checkout', () => {
     });
 
     /**
-     * Test Description: Goes back to the list from the cart and verifies that the count is unchanged.
+     * Test Description: the count is unchanged.
      */
     test('Keeps the count when shopping continues', TEST_TAG_REGRESSION, async ({ cartPage, productsPage }) => {
         await cartPage.configureCart({ proceed: 'continueShopping' });
@@ -69,7 +68,7 @@ test.describe('Checkout', () => {
     });
 
     /**
-     * Test Description: Removes the product from the cart and verifies that the cart and the list both show it.
+     * Test Description: cart and list both show the removal.
      */
     test('Empties the cart', TEST_TAG_REGRESSION, async ({ cartPage, productsPage }) => {
         await cartPage.configureCart({ remove: [BACKPACK] });
@@ -81,8 +80,7 @@ test.describe('Checkout', () => {
 
     for (const { field, label } of REQUIRED) {
         /**
-         * Test Description: Leaves one detail empty, verifies that the checkout names it and keeps the others,
-         * then fills it in and continues.
+         * Test Description: the field is named, others kept, then it continues.
          */
         test(`Stops without the ${label.toLowerCase()}`, TEST_TAG_REGRESSION, async ({ cartPage, checkoutPage }) => {
             const incomplete = { ...CUSTOMER, [field]: '' };
@@ -99,7 +97,7 @@ test.describe('Checkout', () => {
     }
 
     /**
-     * Test Description: Sends the empty form and verifies that the first missing detail is named.
+     * Test Description: the first field is named.
      */
     test('Names the first detail when all are missing', TEST_TAG_REGRESSION, async ({ cartPage, checkoutPage }) => {
         await cartPage.configureCart({ proceed: 'checkout' });
@@ -108,7 +106,7 @@ test.describe('Checkout', () => {
     });
 
     /**
-     * Test Description: Cancels at the details step and verifies that the cart is unchanged.
+     * Test Description: the cart is unchanged.
      */
     test('Keeps the cart when the details are cancelled', TEST_TAG_REGRESSION, async ({ cartPage, checkoutPage }) => {
         await cartPage.configureCart({ proceed: 'checkout' });
@@ -117,7 +115,7 @@ test.describe('Checkout', () => {
     });
 
     /**
-     * Test Description: Cancels at the overview and verifies that nothing was ordered.
+     * Test Description: nothing is ordered.
      */
     test(
         'Keeps the cart when the overview is cancelled',
@@ -134,8 +132,7 @@ test.describe('Checkout: known defect of the error account', () => {
     test.use({ storageState: SIGNED_OUT_STATE });
 
     /**
-     * Test Description: The last name box of this account takes no typing. The test is expected to fail,
-     * and reports when the defect is fixed.
+     * Test Description: known defect, the last name box takes no typing.
      */
     test(
         'Keeps the typed last name',
@@ -158,7 +155,7 @@ test.describe('Checkout: known defect of the error account', () => {
 
 test.describe('Checkout: more than one product', () => {
     /**
-     * Test Description: Orders two products and verifies that the sum covers both.
+     * Test Description: the sum covers both.
      */
     test('Adds up the prices', TEST_TAG_REGRESSION, async ({ productsPage, cartPage, checkoutPage }) => {
         const expectedPrices = [CATALOG[BACKPACK], CATALOG[BIKE_LIGHT]];
@@ -174,7 +171,7 @@ test.describe('Checkout: more than one product', () => {
     });
 
     /**
-     * Test Description: Takes one of two products out of the cart and verifies that only the other is charged.
+     * Test Description: only the remaining product is charged.
      */
     test(
         'Charges only what stays in the cart',

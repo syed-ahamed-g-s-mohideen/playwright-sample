@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
 /**
- * The parts of the three checkout steps.
- * @param page - The page under test.
- * @returns A locator for each part.
+ * Checkout locators.
+ * @param page - Browser page.
+ * @returns Locators.
  */
 const selectors = (page: Page) => ({
     firstName: page.getByTestId('firstName'),

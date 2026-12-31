@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
 /**
- * The parts of the cart.
- * @param page - The page under test.
- * @returns A locator for each part, or a function that finds the part of one product.
+ * Cart locators.
+ * @param page - Browser page.
+ * @returns Locators.
  */
 const selectors = (page: Page) => ({
     title: page.getByTestId('title'), // "Your Cart"
@@ -14,9 +14,9 @@ const selectors = (page: Page) => ({
     checkout: page.getByRole('button', { name: 'Checkout' }), // Starts the checkout
     continueShopping: page.getByRole('button', { name: 'Continue Shopping' }), // Back to the list
     /**
-     * Finds the "Remove" button of one product.
-     * @param name - Product name as listed.
-     * @returns The button.
+     * Locates a product's "Remove" button.
+     * @param name - Product name.
+     * @returns Button.
      */
     remove: (name: string) =>
         page.getByTestId('inventory-item').filter({ hasText: name }).getByRole('button', { name: 'Remove' }),

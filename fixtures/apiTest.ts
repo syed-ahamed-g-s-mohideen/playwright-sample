@@ -10,19 +10,19 @@ type ApiFixtures = {
 
 export const test = base.extend<ApiFixtures>({
     /**
-     * Hands a test the booking client.
-     * @param fixtures - Playwright's own fixtures.
-     * @param fixtures.request - Sends the requests.
-     * @param use - Runs the test with the client.
+     * Provides the booking client.
+     * @param fixtures - Built-in fixtures.
+     * @param fixtures.request - HTTP client.
+     * @param use - Runs the test.
      */
     bookingApi: async ({ request }, use) => {
         await use(new BookingApi(request));
     },
     /**
-     * Creates a booking for one test and deletes it afterwards.
-     * @param fixtures - The fixtures this one builds on.
-     * @param fixtures.bookingApi - Creates and deletes the booking.
-     * @param use - Runs the test with the booking's id and content.
+     * Provides a booking and deletes it afterwards.
+     * @param fixtures - Dependencies.
+     * @param fixtures.bookingApi - Booking client.
+     * @param use - Runs the test.
      */
     booking: async ({ bookingApi }, use) => {
         const data = buildBooking();

@@ -8,9 +8,9 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@utils/tags';
 const UNKNOWN_ID = 999_999_999;
 
 /**
- * Deletes a booking if a negative creation request unexpectedly succeeded.
- * @param api - Booking API client.
- * @param response - Response returned by create.
+ * Removes a booking a negative test created by accident.
+ * @param api - Booking client.
+ * @param response - Create response.
  */
 async function deleteIfCreated(api: BookingApi, response: APIResponse) {
     if (response.status() !== 200) return;
@@ -21,7 +21,7 @@ async function deleteIfCreated(api: BookingApi, response: APIResponse) {
 
 test.describe('Booking API: bookings', () => {
     /**
-     * Test Description: Creates a booking, verifies the shape of the answer and reads it back.
+     * Test Description: response shape and stored values.
      */
     test('Reads a new booking back', TEST_TAG_SMOKE, async ({ bookingApi }) => {
         const booking = buildBooking();
@@ -38,7 +38,7 @@ test.describe('Booking API: bookings', () => {
     });
 
     /**
-     * Test Description: Creates a booking without the optional field and verifies that none is added.
+     * Test Description: no optional field is added.
      */
     test('Reads a booking without additional needs back', TEST_TAG_REGRESSION, async ({ bookingApi }) => {
         const booking = buildBooking();
@@ -53,14 +53,14 @@ test.describe('Booking API: bookings', () => {
     });
 
     /**
-     * Test Description: Searches by surname and verifies that only the new booking is found.
+     * Test Description: only the new booking matches.
      */
     test('Finds a booking by surname', TEST_TAG_REGRESSION, async ({ bookingApi, booking }) => {
         await bookingApi.checkSearch({ lastname: booking.data.lastname }, [booking.id]);
     });
 
     /**
-     * Test Description: Searches by both names and verifies that each has to match.
+     * Test Description: both names must match.
      */
     test('Finds a booking by full name', TEST_TAG_REGRESSION, async ({ bookingApi, booking }) => {
         const { firstname, lastname } = booking.data;
@@ -70,14 +70,14 @@ test.describe('Booking API: bookings', () => {
     });
 
     /**
-     * Test Description: Searches for a surname nobody has.
+     * Test Description: an empty result.
      */
     test('Finds nothing for an unknown surname', TEST_TAG_REGRESSION, async ({ bookingApi }) => {
         await bookingApi.checkSearch({ lastname: buildBooking().lastname }, []);
     });
 
     /**
-     * Test Description: Searches from the day before the check-in and verifies that the booking is found.
+     * Test Description: a day before check-in still finds it.
      */
     test(
         'Finds a booking that starts after the searched date',
@@ -87,8 +87,7 @@ test.describe('Booking API: bookings', () => {
         },
     );
 
-    // The documentation says both date filters return bookings on or after the date. The service does
-    // otherwise. These are expected to fail, and report when it is fixed.
+    // Known defects: both date filters break the documented "on or after".
     const DATE_DEFECTS: { title: string; filter: Record<string, string> }[] = [
         { title: 'Includes a booking that starts on the searched date', filter: { checkin: '2027-01-10' } },
         { title: 'Includes a booking that ends after the searched date', filter: { checkout: '2027-01-11' } },
@@ -96,7 +95,7 @@ test.describe('Booking API: bookings', () => {
 
     for (const { title, filter } of DATE_DEFECTS) {
         /**
-         * Test Description: Searches by a date and verifies the result the documentation promises.
+         * Test Description: the documented date filter result.
          */
         test(title, TEST_TAG_REGRESSION, async ({ bookingApi, booking }) => {
             const found = await bookingApi.find({ lastname: booking.data.lastname, ...filter });
@@ -109,7 +108,7 @@ test.describe('Booking API: bookings', () => {
     }
 
     /**
-     * Test Description: Replaces a booking, changes one field and verifies what is stored after each.
+     * Test Description: stored values after PUT and PATCH.
      */
     test('Replaces and changes a booking', TEST_TAG_REGRESSION, async ({ bookingApi, booking }) => {
         const token = await bookingApi.token();
@@ -127,7 +126,7 @@ test.describe('Booking API: bookings', () => {
     });
 
     /**
-     * Test Description: Sends a change with no fields and verifies that nothing is different.
+     * Test Description: an empty patch changes nothing.
      */
     test('Changes nothing for an empty change', TEST_TAG_REGRESSION, async ({ bookingApi, booking }) => {
         const response = await bookingApi.update(booking.id, {}, await bookingApi.token());
@@ -137,7 +136,7 @@ test.describe('Booking API: bookings', () => {
     });
 
     /**
-     * Test Description: Deletes a booking and verifies that it is gone.
+     * Test Description: the booking is gone.
      */
     test('Deletes a booking', TEST_TAG_REGRESSION, async ({ bookingApi, booking }) => {
         const removed = await bookingApi.remove(booking.id, await bookingApi.token());
@@ -148,8 +147,7 @@ test.describe('Booking API: bookings', () => {
     });
 
     /**
-     * Test Description: Tries to change and delete without a token and verifies that both are refused and
-     * the booking is unchanged.
+     * Test Description: both are refused and nothing changes.
      */
     test('Refuses changes without a token', TEST_TAG_REGRESSION, async ({ bookingApi, booking }) => {
         expect((await bookingApi.replace(booking.id, buildBooking())).status()).toBe(403);
@@ -159,7 +157,7 @@ test.describe('Booking API: bookings', () => {
     });
 
     /**
-     * Test Description: Tries to change and delete with a token the service never gave.
+     * Test Description: a token never issued is refused.
      */
     test('Refuses changes with a wrong token', TEST_TAG_REGRESSION, async ({ bookingApi, booking }) => {
         const token = 'not-a-token';
@@ -171,7 +169,7 @@ test.describe('Booking API: bookings', () => {
     });
 
     /**
-     * Test Description: Searches with an invalid date filter and expects a client error.
+     * Test Description: a client error is expected.
      */
     test('Refuses an invalid date filter', TEST_TAG_REGRESSION, async ({ bookingApi }) => {
         const response = await bookingApi.find({ checkin: 'not-a-date' });
@@ -209,7 +207,7 @@ test.describe('Booking API: bookings', () => {
 
     for (const { title, body, statusToday, knownDefect } of BAD_CREATE_BODIES) {
         /**
-         * Test Description: Sends an invalid body when creating a booking and expects 400.
+         * Test Description: an invalid create body gets 400.
          */
         test(title, TEST_TAG_REGRESSION, async ({ bookingApi }) => {
             const response = await bookingApi.create(body);
@@ -254,7 +252,7 @@ test.describe('Booking API: bookings', () => {
 
     for (const { title, method, body, statusToday = 400, knownDefect } of BAD_CHANGE_BODIES) {
         /**
-         * Test Description: Sends an invalid body when replacing or updating an existing booking and expects 400.
+         * Test Description: an invalid replace or patch body gets 400.
          */
         test(title, TEST_TAG_REGRESSION, async ({ bookingApi, booking }) => {
             const token = await bookingApi.token();
@@ -275,28 +273,28 @@ test.describe('Booking API: bookings', () => {
         {
             title: 'Returns 404 for GET with an unknown id',
             /**
-             * Reads a booking that does not exist.
+             * Reads a missing booking.
              * @param api - Booking client.
-             * @returns The response.
+             * @returns Response.
              */
             send: (api) => api.get(UNKNOWN_ID),
         },
         {
             title: 'Returns 404 for GET with an id that is not a number',
             /**
-             * Reads a booking by a word.
+             * Reads by a word.
              * @param api - Booking client.
-             * @returns The response.
+             * @returns Response.
              */
             send: (api) => api.get('none'),
         },
         {
             title: 'Returns 404 for PUT with an unknown id',
             /**
-             * Replaces a booking that does not exist.
+             * Replaces a missing booking.
              * @param api - Booking client.
-             * @param token - Token from auth.
-             * @returns The response.
+             * @param token - Auth token.
+             * @returns Response.
              */
             send: (api, token) => api.replace(UNKNOWN_ID, buildBooking(), token),
             statusToday: 405,
@@ -305,10 +303,10 @@ test.describe('Booking API: bookings', () => {
         {
             title: 'Returns 404 for PATCH with an unknown id',
             /**
-             * Changes a booking that does not exist.
+             * Patches a missing booking.
              * @param api - Booking client.
-             * @param token - Token from auth.
-             * @returns The response.
+             * @param token - Auth token.
+             * @returns Response.
              */
             send: (api, token) => api.update(UNKNOWN_ID, { totalprice: 20 }, token),
             statusToday: 405,
@@ -317,10 +315,10 @@ test.describe('Booking API: bookings', () => {
         {
             title: 'Returns 404 for DELETE with an unknown id',
             /**
-             * Deletes a booking that does not exist.
+             * Deletes a missing booking.
              * @param api - Booking client.
-             * @param token - Token from auth.
-             * @returns The response.
+             * @param token - Auth token.
+             * @returns Response.
              */
             send: (api, token) => api.remove(UNKNOWN_ID, token),
             statusToday: 405,
@@ -330,7 +328,7 @@ test.describe('Booking API: bookings', () => {
 
     for (const { title, send, statusToday = 404, knownDefect } of UNKNOWN_ID_CASES) {
         /**
-         * Test Description: Sends a request for an id that does not exist and expects 404.
+         * Test Description: a missing id gets 404.
          */
         test(title, TEST_TAG_REGRESSION, async ({ bookingApi }) => {
             const token = await bookingApi.token();

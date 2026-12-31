@@ -15,9 +15,9 @@ const SIGNED_IN_PAGES = [
     {
         name: 'product list',
         /**
-         * Opens the product list and verifies that it is shown.
-         * @param pages - The page objects.
-         * @param pages.productsPage - The product list.
+         * Opens and verifies the product list.
+         * @param pages - Page objects.
+         * @param pages.productsPage - Product list.
          */
         show: async ({ productsPage }: Pages) => {
             await productsPage.open();
@@ -27,9 +27,9 @@ const SIGNED_IN_PAGES = [
     {
         name: 'cart',
         /**
-         * Opens the empty cart and verifies that it is shown.
-         * @param pages - The page objects.
-         * @param pages.cartPage - The cart.
+         * Opens and verifies the empty cart.
+         * @param pages - Page objects.
+         * @param pages.cartPage - Cart.
          */
         show: async ({ cartPage }: Pages) => {
             await cartPage.open();
@@ -39,9 +39,9 @@ const SIGNED_IN_PAGES = [
     {
         name: 'checkout details',
         /**
-         * Opens the details step and verifies that it is shown.
-         * @param pages - The page objects.
-         * @param pages.checkoutPage - The checkout steps.
+         * Opens and verifies the details step.
+         * @param pages - Page objects.
+         * @param pages.checkoutPage - Checkout.
          */
         show: async ({ checkoutPage }: Pages) => {
             await checkoutPage.open();
@@ -54,7 +54,7 @@ test.describe('Accessibility: signed out', () => {
     test.use({ storageState: SIGNED_OUT_STATE });
 
     /**
-     * Test Description: Scans the sign-in page and verifies that no accessibility rule is broken.
+     * Test Description: scans the sign-in page.
      */
     test('Has no violations on the sign-in page', TEST_TAG_REGRESSION, async ({ page, loginPage }) => {
         await loginPage.open();
@@ -64,7 +64,7 @@ test.describe('Accessibility: signed out', () => {
     });
 
     /**
-     * Test Description: Scans the sign-in page while it shows why a sign-in was refused.
+     * Test Description: scans with the error shown.
      */
     test('Has no violations on a refused sign-in', TEST_TAG_REGRESSION, async ({ page, loginPage }) => {
         await loginPage.open();
@@ -78,7 +78,7 @@ test.describe('Accessibility: signed out', () => {
 test.describe('Accessibility', () => {
     for (const { name, show } of SIGNED_IN_PAGES) {
         /**
-         * Test Description: Scans the page and verifies that no accessibility rule is broken.
+         * Test Description: scans the page.
          */
         test(
             `Has no violations on the ${name}`,
@@ -92,7 +92,7 @@ test.describe('Accessibility', () => {
     }
 
     /**
-     * Test Description: Scans the cart while it holds a product.
+     * Test Description: scans a cart with a product.
      */
     test('Has no violations on a filled cart', TEST_TAG_REGRESSION, async ({ page, productsPage, cartPage }) => {
         await productsPage.open();
@@ -103,7 +103,7 @@ test.describe('Accessibility', () => {
     });
 
     /**
-     * Test Description: Scans the checkout overview and verifies that no accessibility rule is broken.
+     * Test Description: scans the overview.
      */
     test(
         'Has no violations on the checkout overview',
@@ -120,7 +120,7 @@ test.describe('Accessibility', () => {
     );
 
     /**
-     * Test Description: Scans the order confirmation and verifies that no accessibility rule is broken.
+     * Test Description: scans the confirmation.
      */
     test(
         'Has no violations on the checkout confirmation',

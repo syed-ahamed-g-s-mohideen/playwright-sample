@@ -13,37 +13,37 @@ type Pages = {
 
 export const test = base.extend<Pages>({
     /**
-     * Hands a test the sign-in page.
-     * @param fixtures - Playwright's own fixtures.
-     * @param fixtures.page - The browser page.
-     * @param use - Runs the test with the page object.
+     * Provides the sign-in page.
+     * @param fixtures - Built-in fixtures.
+     * @param fixtures.page - Browser page.
+     * @param use - Runs the test.
      */
     loginPage: async ({ page }, use) => {
         await use(new LoginPage(page));
     },
     /**
-     * Hands a test the product list.
-     * @param fixtures - Playwright's own fixtures.
-     * @param fixtures.page - The browser page.
-     * @param use - Runs the test with the page object.
+     * Provides the product list.
+     * @param fixtures - Built-in fixtures.
+     * @param fixtures.page - Browser page.
+     * @param use - Runs the test.
      */
     productsPage: async ({ page }, use) => {
         await use(new ProductsPage(page));
     },
     /**
-     * Hands a test the cart.
-     * @param fixtures - Playwright's own fixtures.
-     * @param fixtures.page - The browser page.
-     * @param use - Runs the test with the page object.
+     * Provides the cart.
+     * @param fixtures - Built-in fixtures.
+     * @param fixtures.page - Browser page.
+     * @param use - Runs the test.
      */
     cartPage: async ({ page }, use) => {
         await use(new CartPage(page));
     },
     /**
-     * Hands a test the checkout steps.
-     * @param fixtures - Playwright's own fixtures.
-     * @param fixtures.page - The browser page.
-     * @param use - Runs the test with the page object.
+     * Provides the checkout.
+     * @param fixtures - Built-in fixtures.
+     * @param fixtures.page - Browser page.
+     * @param use - Runs the test.
      */
     checkoutPage: async ({ page }, use) => {
         await use(new CheckoutPage(page));

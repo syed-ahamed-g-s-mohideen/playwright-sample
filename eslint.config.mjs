@@ -13,12 +13,12 @@ const REQUIRED_JSDOC = {
     FunctionExpression: true,
     MethodDefinition: true,
 };
-// Tests and hooks need a comment as much as a method does.
+// Tests and hooks need JSDoc too.
 const TEST_BLOCKS = [
     'ExpressionStatement > CallExpression[callee.name=/^(test|setup)$/]',
     'ExpressionStatement > CallExpression[callee.object.name="test"][callee.property.name=/^(before|after)/]',
 ];
-// A constructor without parameters needs a comment too.
+// Includes parameterless constructors.
 const JSDOC_OPTIONS = { require: REQUIRED_JSDOC, checkConstructors: true, exemptEmptyConstructors: false };
 
 export default defineConfig(
@@ -32,9 +32,9 @@ export default defineConfig(
             parserOptions: { projectService: { allowDefaultProject: ['eslint.config.mjs'] } },
         },
         rules: {
-            // Every function and class says what it is for, and every option it takes is named.
+            // Required on every function and class.
             'jsdoc/require-jsdoc': ['error', JSDOC_OPTIONS],
-            // A comment block opens and closes on lines of its own.
+            // No single-line blocks.
             'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
             'jsdoc/require-description': 'error',
             'jsdoc/require-param': ['error', { checkDestructured: true, checkDestructuredRoots: true }],
@@ -42,7 +42,7 @@ export default defineConfig(
             'jsdoc/require-returns': 'error',
             'jsdoc/require-returns-description': 'error',
             'jsdoc/check-param-names': ['error', { checkDestructured: true }],
-            // The types say what a function returns.
+            // Types already say it.
             'jsdoc/require-returns-type': 'off',
         },
     },
@@ -50,9 +50,9 @@ export default defineConfig(
         files: ['tests/**/*.ts'],
         extends: [playwright.configs['flat/recommended']],
         rules: {
-            // Page objects hold the checks, in methods named "check...".
+            // Page objects assert in "check..." methods.
             'playwright/expect-expect': ['error', { assertFunctionPatterns: ['^check'] }],
-            // A rule's options replace the ones above, so what is required is said again.
+            // Rule options replace, so repeat them.
             'jsdoc/require-jsdoc': ['error', { ...JSDOC_OPTIONS, contexts: TEST_BLOCKS }],
         },
     },

@@ -2,17 +2,17 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * Verifies the path of the open page, ignoring the host.
- * @param page - The page under test.
- * @param path - Expected path, such as "/cart.html".
+ * Verifies the URL path.
+ * @param page - Browser page.
+ * @param path - E.g. "/cart.html".
  */
 export async function verifyPath(page: Page, path: string) {
     await expect.poll(() => new URL(page.url()).pathname).toBe(path);
 }
 
 /**
- * Verifies a counter badge. A count of 0 means that no badge is shown.
- * @param badge - Locator of the badge.
+ * Verifies a badge, hidden at 0.
+ * @param badge - Badge locator.
  * @param count - Expected number.
  */
 export async function verifyBadge(badge: Locator, count: number) {
@@ -21,28 +21,28 @@ export async function verifyBadge(badge: Locator, count: number) {
 }
 
 /**
- * Writes an amount in whole cents as a dollar price, such as "$29.99".
- * @param cents - The amount in cents.
- * @returns The price.
+ * Formats cents as dollars.
+ * @param cents - Amount.
+ * @returns E.g. "$29.99".
  */
 export function formatCents(cents: number) {
     return `$${(cents / 100).toFixed(2)}`;
 }
 
 /**
- * Adds numbers up.
- * @param values - The numbers.
- * @returns Their sum, 0 for none.
+ * Sums numbers.
+ * @param values - Numbers.
+ * @returns Sum.
  */
 export function sumOf(values: readonly number[]) {
     return values.reduce((sum, value) => sum + value, 0);
 }
 
 /**
- * Sorts a copy of some values: numbers by size, text by the alphabet.
- * @param values - Numbers or text, all of one kind.
- * @param isReversed - True to put the largest or the last first.
- * @returns The sorted copy.
+ * Sorts a copy.
+ * @param values - All numbers or all text.
+ * @param isReversed - Descending.
+ * @returns Sorted copy.
  */
 export function sortedCopy(values: readonly (number | string)[], isReversed: boolean) {
     const sorted = [...values].sort((a, b) =>
@@ -54,18 +54,18 @@ export function sortedCopy(values: readonly (number | string)[], isReversed: boo
 }
 
 /**
- * Reads the number out of a price label such as "Item total: $39.98".
- * @param text - The label.
- * @returns The amount.
+ * Extracts a label's amount.
+ * @param text - Label.
+ * @returns Amount.
  */
 export function toAmount(text: string) {
     return Number(text.slice(text.indexOf('$') + 1));
 }
 
 /**
- * Reads a dollar label such as "Item total: $39.98" as whole cents.
- * @param text - The label.
- * @returns The amount in cents.
+ * Extracts a label's amount in cents.
+ * @param text - Label.
+ * @returns Cents.
  */
 export function toCents(text: string) {
     const match = text.match(/\$(\d+)\.(\d{2})/);
@@ -75,27 +75,27 @@ export function toCents(text: string) {
 }
 
 /**
- * Reads every price a locator matches, in page order.
- * @param prices - Locator of the price labels.
- * @returns The amounts.
+ * Reads all prices in page order.
+ * @param prices - Price labels.
+ * @returns Amounts.
  */
 export async function readAmounts(prices: Locator) {
     return (await prices.allTextContents()).map(toAmount);
 }
 
 /**
- * Reads every price a locator matches as whole cents, in page order.
- * @param prices - Locator of the price labels.
- * @returns The amounts in cents.
+ * Reads all prices as cents.
+ * @param prices - Price labels.
+ * @returns Cents.
  */
 export async function readCents(prices: Locator) {
     return (await prices.allTextContents()).map(toCents);
 }
 
 /**
- * Stops pictures from loading, to show a page still works without them.
- * @param page - The page under test.
- * @returns The addresses stopped so far, filled as the page asks for them.
+ * Blocks images.
+ * @param page - Browser page.
+ * @returns Blocked URLs, filled as requested.
  */
 export async function blockImages(page: Page) {
     const blocked: string[] = [];
@@ -110,9 +110,9 @@ export async function blockImages(page: Page) {
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /**
- * Runs an accessibility scan of the open page against WCAG 2.0, 2.1 and 2.2 A and AA.
- * @param page - The page under test.
- * @returns Each broken rule id with its affected element targets, sorted by rule id.
+ * Runs a WCAG A and AA scan.
+ * @param page - Browser page.
+ * @returns Broken rules with targets, sorted.
  */
 export async function findAccessibilityViolations(page: Page) {
     const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
@@ -126,8 +126,28 @@ export async function findAccessibilityViolations(page: Page) {
 }
 
 /**
- * Refuses an expectation with nothing in it, which would pass without checking anything.
- * @param expected - What a check method was given.
+ * Verifies the text of each locator given an expectation.
+ * @param checks - Locator and expected text pairs.
+ */
+export async function verifyTexts(checks: [Locator, string | string[] | undefined][]) {
+    for (const [locator, text] of checks) {
+        if (text !== undefined) await expect(locator).toHaveText(text);
+    }
+}
+
+/**
+ * Verifies the value of each box given an expectation.
+ * @param checks - Box and expected value pairs.
+ */
+export async function verifyValues(checks: [Locator, string | undefined][]) {
+    for (const [box, value] of checks) {
+        if (value !== undefined) await expect(box).toHaveValue(value);
+    }
+}
+
+/**
+ * Rejects empty expectations.
+ * @param expected - Expectations given.
  */
 export function requireExpectations(expected: object) {
     if (Object.values(expected).every((value) => value === undefined)) {
@@ -136,10 +156,10 @@ export function requireExpectations(expected: object) {
 }
 
 /**
- * Refuses an option value a method does not know.
- * @param option - Name of the option.
- * @param value - What was given.
- * @param choices - What the method accepts.
+ * Rejects an unknown option value.
+ * @param option - Option name.
+ * @param value - Given value.
+ * @param choices - Allowed values.
  */
 export function requireChoice(option: string, value: string, choices: readonly string[]) {
     if (!choices.includes(value)) {

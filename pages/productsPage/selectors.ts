@@ -1,15 +1,15 @@
 import type { Page } from '@playwright/test';
 
 /**
- * The parts of the product list.
- * @param page - The page under test.
- * @returns A locator for each part, or a function that finds the part of one product.
+ * Product list locators.
+ * @param page - Browser page.
+ * @returns Locators.
  */
 const selectors = (page: Page) => {
     /**
-     * Finds the card of one product.
-     * @param name - Product name as listed.
-     * @returns The card.
+     * Locates a product's card.
+     * @param name - Product name.
+     * @returns Card.
      */
     const card = (name: string) => page.getByTestId('inventory-item').filter({ hasText: name });
 
@@ -26,21 +26,21 @@ const selectors = (page: Page) => {
         logout: page.getByRole('button', { name: 'Logout' }), // "Logout" in the side menu
         loginButton: page.getByRole('button', { name: 'Login' }), // Shown once signed out
         /**
-         * Finds the price label of one product.
-         * @param name - Product name as listed.
-         * @returns The label.
+         * Locates a product's price.
+         * @param name - Product name.
+         * @returns Label.
          */
         price: (name: string) => card(name).getByTestId('inventory-item-price'),
         /**
-         * Finds the "Add to cart" button of one product.
-         * @param name - Product name as listed.
-         * @returns The button.
+         * Locates a product's "Add to cart" button.
+         * @param name - Product name.
+         * @returns Button.
          */
         addToCart: (name: string) => card(name).getByRole('button', { name: 'Add to cart' }),
         /**
-         * Finds the "Remove" button of one product.
-         * @param name - Product name as listed.
-         * @returns The button.
+         * Locates a product's "Remove" button.
+         * @param name - Product name.
+         * @returns Button.
          */
         remove: (name: string) => card(name).getByRole('button', { name: 'Remove' }),
     };

@@ -14,8 +14,7 @@ const ORDERS: { order: SortOrder; label: string }[] = [
 
 test.describe('Products', () => {
     /**
-     * Test Description: Verifies that every product is listed with its price and a picture of its own, and that
-     * nothing is in the cart.
+     * Test Description: prices, own pictures and an empty cart.
      */
     test('Lists every product', TEST_TAG_SMOKE, async ({ productsPage }) => {
         await productsPage.open();
@@ -32,18 +31,18 @@ test.describe('Products', () => {
 
     for (const { order, label } of ORDERS) {
         /**
-         * Test Description: Sorts the list and verifies the order shown, and that each product keeps its price.
+         * Test Description: order, with prices kept per product.
          */
         test(`Sorts by ${label}`, TEST_TAG_REGRESSION, async ({ productsPage }) => {
             await productsPage.open();
-            // The list opens sorted A to Z, so another order comes first.
+            // The list opens A to Z, so pick another order first.
             await productsPage.configureProducts({ sortBy: ['za', order] });
             await productsPage.checkProducts({ count: 6, sortedBy: order, prices: CATALOG });
         });
     }
 
     /**
-     * Test Description: Puts two products in the cart and takes one out again from the list.
+     * Test Description: add two, remove one.
      */
     test('Adds and removes products from the list', TEST_TAG_REGRESSION, async ({ productsPage }) => {
         await productsPage.open();
@@ -58,7 +57,7 @@ test.describe('Products', () => {
     });
 
     /**
-     * Test Description: Sorts and reloads with a product in the cart and verifies that it stays in the cart.
+     * Test Description: survives sorting and reload.
      */
     test('Keeps the cart while the list is sorted', TEST_TAG_REGRESSION, async ({ page, productsPage }) => {
         await productsPage.open();
@@ -70,7 +69,7 @@ test.describe('Products', () => {
     });
 
     /**
-     * Test Description: Puts every product in the cart and verifies the count.
+     * Test Description: the count with all added.
      */
     test('Takes every product at once', TEST_TAG_REGRESSION, async ({ productsPage, cartPage }) => {
         await productsPage.open();
@@ -79,7 +78,7 @@ test.describe('Products', () => {
     });
 
     /**
-     * Test Description: Blocks every picture and verifies that a product can still be added to the cart.
+     * Test Description: adding works without pictures.
      */
     test('Still sells when pictures fail to load', TEST_TAG_REGRESSION, async ({ page, productsPage }) => {
         const blocked = await blockImages(page);
@@ -94,8 +93,7 @@ test.describe('Products: known defect of the problem account', () => {
     test.use({ storageState: SIGNED_OUT_STATE });
 
     /**
-     * Test Description: The site gives this account one picture for every product. The test is expected to
-     * fail, and reports when the defect is fixed.
+     * Test Description: known defect, this account shows one picture for all.
      */
     test('Shows each product its own picture', TEST_TAG_REGRESSION, async ({ loginPage, productsPage }) => {
         await loginPage.open();

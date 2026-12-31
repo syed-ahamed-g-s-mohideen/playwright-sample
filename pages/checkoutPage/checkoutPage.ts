@@ -7,28 +7,30 @@ import {
     toCents,
     verifyBadge,
     verifyPath,
+    verifyTexts,
+    verifyValues,
 } from '@utils/playwrightUtils';
 import selectors from './selectors';
 
-// Sales tax rate applied by Sauce Demo on checkout overview.
+// The shop's sales tax.
 const TAX_RATE = 0.08;
 
 const DETAIL_STEPS = ['continue', 'cancel', 'none'] as const;
 const OVERVIEW_STEPS = { finish: '/checkout-complete.html', cancel: '/inventory.html' } as const;
 
 /**
- * What to do in the checkout. A value left out is left alone.
+ * Checkout actions; omitted keys are skipped.
  */
 export type CheckoutChanges = {
     firstName?: string;
     lastName?: string;
     postalCode?: string;
     /**
-     * True to close the shown reason before anything else.
+     * Closes the error first.
      */
     dismissError?: boolean;
     /**
-     * How to leave the details step: 'continue', 'cancel', or 'none' to stay.
+     * 'continue', 'cancel' or 'none'.
      */
     details?: (typeof DETAIL_STEPS)[number];
     /**
@@ -36,32 +38,32 @@ export type CheckoutChanges = {
      */
     overview?: keyof typeof OVERVIEW_STEPS;
     /**
-     * True to leave the confirmation for the product list.
+     * Returns to the product list.
      */
     backToProducts?: boolean;
 };
 
 /**
- * What the details step must show. A value left out is not checked.
+ * Details checks; omitted keys are skipped.
  */
 export type DetailsState = {
     firstName?: string;
     lastName?: string;
     postalCode?: string;
     /**
-     * Name the page gives the missing detail, or null when no reason must be shown.
+     * Missing field in the error, or null for no error.
      */
     missingField?: string | null;
 };
 
 /**
- * What the overview must show. A value left out is not checked.
+ * Overview checks; omitted keys are skipped.
  */
 export type OverviewState = {
     names?: string[];
     quantities?: number[];
     /**
-     * Price of each line in whole cents. The subtotal, tax and total are worked out from them.
+     * Line prices in cents; totals derive from them.
      */
     prices?: number[];
     taxRate?: number;
@@ -70,33 +72,33 @@ export type OverviewState = {
 };
 
 /**
- * What the confirmation step must show. A value left out is not checked.
+ * Confirmation checks; omitted keys are skipped.
  */
 export type ConfirmationState = {
     header?: string;
     message?: string;
     /**
-     * 0 means that the cart shows no number.
+     * 0 for no badge.
      */
     cartCount?: number;
 };
 
 /**
- * The three checkout steps: details, overview and confirmation.
+ * The three checkout steps.
  */
 export class CheckoutPage {
     private readonly selectors: ReturnType<typeof selectors>;
 
     /**
-     * Binds the page object to a browser page.
-     * @param page - The page under test.
+     * Takes the page.
+     * @param page - Browser page.
      */
     constructor(private readonly page: Page) {
         this.selectors = selectors(page);
     }
 
     /**
-     * Opens the details step and waits for its form. The browser must already be signed in.
+     * Opens the details step, signed in.
      */
     async open() {
         await this.page.goto('/checkout-step-one.html');
@@ -104,16 +106,15 @@ export class CheckoutPage {
     }
 
     /**
-     * Works the three checkout steps in order, each only as far as asked: the details form, leaving the overview,
-     * and leaving the confirmation. Each step waits for the page it leads to.
-     * @param config - What to do.
-     * @param config.firstName - First name to type. An empty one empties the box.
-     * @param config.lastName - Last name to type. An empty one empties the box.
-     * @param config.postalCode - Postal code to type. An empty one empties the box.
-     * @param config.dismissError - True to close the shown reason before anything else.
-     * @param config.details - 'continue' to the overview, 'cancel' back to the cart, or 'none' (default) to stay.
-     * @param config.overview - 'finish' places the order, 'cancel' goes back to the product list.
-     * @param config.backToProducts - True to leave the confirmation for the product list.
+     * Works the checkout steps in order, as far as asked.
+     * @param config - Actions.
+     * @param config.firstName - Empty clears.
+     * @param config.lastName - Empty clears.
+     * @param config.postalCode - Empty clears.
+     * @param config.dismissError - Closes the error first.
+     * @param config.details - 'continue', 'cancel' or 'none' (default).
+     * @param config.overview - 'finish' or 'cancel'.
+     * @param config.backToProducts - Returns to the list.
      * @example
      * await checkoutPage.configureCheckout({
      *     firstName: 'Test',
@@ -143,12 +144,12 @@ export class CheckoutPage {
     }
 
     /**
-     * Verifies that the details form is shown, and what it holds.
-     * @param expected - What the form must show.
-     * @param expected.firstName - Content of the first name box.
-     * @param expected.lastName - Content of the last name box.
-     * @param expected.postalCode - Content of the postal code box.
-     * @param expected.missingField - Detail the page says is missing, or null when it must say nothing.
+     * Verifies the details form.
+     * @param expected - Checks.
+     * @param expected.firstName - Box value.
+     * @param expected.lastName - Box value.
+     * @param expected.postalCode - Box value.
+     * @param expected.missingField - Field in the error, or null.
      * @example
      * await checkoutPage.checkDetails({ missingField: 'Last Name' });
      */
@@ -158,25 +159,31 @@ export class CheckoutPage {
 
         await verifyPath(this.page, '/checkout-step-one.html');
         await expect(this.selectors.firstName).toBeVisible();
-        if (firstName !== undefined) await expect(this.selectors.firstName).toHaveValue(firstName);
-        if (lastName !== undefined) await expect(this.selectors.lastName).toHaveValue(lastName);
-        if (postalCode !== undefined) await expect(this.selectors.postalCode).toHaveValue(postalCode);
-        if (missingField === null) await expect(this.selectors.error).toHaveCount(0);
-        else if (missingField !== undefined) {
-            await expect(this.selectors.error).toHaveText(`Error: ${missingField} is required`);
+        await verifyValues([
+            [this.selectors.firstName, firstName],
+            [this.selectors.lastName, lastName],
+            [this.selectors.postalCode, postalCode],
+        ]);
+        switch (missingField) {
+            case undefined:
+                break;
+            case null:
+                await expect(this.selectors.error).toHaveCount(0);
+                break;
+            default:
+                await expect(this.selectors.error).toHaveText(`Error: ${missingField} is required`);
         }
     }
 
     /**
-     * Verifies that the overview is shown, and what it lists. With prices given, every amount is verified in whole
-     * cents: each line, the subtotal, the tax at the rate and the total.
-     * @param expected - What the overview must show.
-     * @param expected.names - Product names, in page order.
-     * @param expected.quantities - Pieces of each product, in page order.
-     * @param expected.prices - Price of each line in cents, in page order.
-     * @param expected.taxRate - Tax rate as a decimal fraction. The shop's own when left out.
-     * @param expected.payment - How the order is paid.
-     * @param expected.shipping - How the order is sent.
+     * Verifies the overview, including every amount when prices are given.
+     * @param expected - Checks.
+     * @param expected.names - In page order.
+     * @param expected.quantities - In page order.
+     * @param expected.prices - Cents, in page order.
+     * @param expected.taxRate - Fraction; the shop's by default.
+     * @param expected.payment - Payment text.
+     * @param expected.shipping - Shipping text.
      * @example
      * await checkoutPage.checkOverview({ prices: [2999], shipping: 'Free Pony Express Delivery!' });
      */
@@ -185,19 +192,21 @@ export class CheckoutPage {
         const { names, quantities, prices, taxRate = TAX_RATE, payment, shipping } = expected;
 
         await verifyPath(this.page, '/checkout-step-two.html');
-        if (names !== undefined) await expect(this.selectors.names).toHaveText(names);
-        if (quantities !== undefined) await expect(this.selectors.quantities).toHaveText(quantities.map(String));
-        if (payment !== undefined) await expect(this.selectors.payment).toHaveText(payment);
-        if (shipping !== undefined) await expect(this.selectors.shipping).toHaveText(shipping);
+        await verifyTexts([
+            [this.selectors.names, names],
+            [this.selectors.quantities, quantities?.map(String)],
+            [this.selectors.payment, payment],
+            [this.selectors.shipping, shipping],
+        ]);
         if (prices !== undefined) await this.checkTotals(prices, taxRate);
     }
 
     /**
-     * Verifies that the order was accepted.
-     * @param expected - What the confirmation must show.
-     * @param expected.header - The thank-you heading.
-     * @param expected.message - The text about what happens next.
-     * @param expected.cartCount - Number on the cart. 0 means that no number is shown.
+     * Verifies the order confirmation.
+     * @param expected - Checks.
+     * @param expected.header - Heading.
+     * @param expected.message - Body text.
+     * @param expected.cartCount - 0 for no badge.
      * @example
      * await checkoutPage.checkConfirmation({ header: 'Thank you for your order!', cartCount: 0 });
      */
@@ -206,13 +215,15 @@ export class CheckoutPage {
         const { header, message, cartCount } = expected;
 
         await verifyPath(this.page, '/checkout-complete.html');
-        if (header !== undefined) await expect(this.selectors.confirmation).toHaveText(header);
-        if (message !== undefined) await expect(this.selectors.confirmationText).toHaveText(message);
+        await verifyTexts([
+            [this.selectors.confirmation, header],
+            [this.selectors.confirmationText, message],
+        ]);
         if (cartCount !== undefined) await verifyBadge(this.selectors.cartCount, cartCount);
     }
 
     /**
-     * Closes the reason for stopping and waits for it to go.
+     * Closes the error.
      */
     private async dismissError() {
         await this.selectors.dismissError.click();
@@ -220,8 +231,8 @@ export class CheckoutPage {
     }
 
     /**
-     * Fills the boxes that are given and waits for each to hold its value.
-     * @param values - Content of the boxes. A box left out is left alone.
+     * Fills the given detail boxes.
+     * @param values - Box values.
      * @param values.firstName - First name.
      * @param values.lastName - Last name.
      * @param values.postalCode - Postal code.
@@ -239,23 +250,25 @@ export class CheckoutPage {
     }
 
     /**
-     * Continues or cancels from the details step.
-     * @param step - 'continue', 'cancel', or 'none' to stay.
+     * Leaves the details step.
+     * @param step - 'continue', 'cancel' or 'none'.
      */
     private async leaveDetails(step: (typeof DETAIL_STEPS)[number]) {
-        if (step === 'cancel') {
-            await this.selectors.cancel.click();
-            await verifyPath(this.page, '/cart.html');
-        }
-        if (step === 'continue') {
-            await this.selectors.continueButton.click();
-            // Either the overview opens or the page says what is missing.
-            await expect(this.selectors.subtotal.or(this.selectors.error)).toBeVisible();
+        switch (step) {
+            case 'cancel':
+                await this.selectors.cancel.click();
+                await verifyPath(this.page, '/cart.html');
+                break;
+            case 'continue':
+                await this.selectors.continueButton.click();
+                // Wait for the overview or an error.
+                await expect(this.selectors.subtotal.or(this.selectors.error)).toBeVisible();
+                break;
         }
     }
 
     /**
-     * Finishes or cancels from the overview.
+     * Leaves the overview.
      * @param step - 'finish' or 'cancel'.
      */
     private async leaveOverview(step: keyof typeof OVERVIEW_STEPS) {
@@ -264,7 +277,7 @@ export class CheckoutPage {
     }
 
     /**
-     * Goes from the confirmation back to the product list.
+     * Returns to the product list.
      */
     private async leaveConfirmation() {
         await this.selectors.backHome.click();
@@ -272,12 +285,12 @@ export class CheckoutPage {
     }
 
     /**
-     * Verifies the amounts of the overview.
-     * @param expectedPrices - Expected price of each line in cents, in page order.
-     * @param taxRate - Expected tax rate as a decimal fraction.
+     * Verifies the overview amounts.
+     * @param expectedPrices - Cents, in page order.
+     * @param taxRate - Fraction.
      */
     private async checkTotals(expectedPrices: number[], taxRate: number) {
-        // The amounts are read once, so every line has to be on screen first.
+        // Amounts are read once, so wait for every line.
         await expect(this.selectors.prices).toHaveCount(expectedPrices.length);
 
         const prices = await readCents(this.selectors.prices);

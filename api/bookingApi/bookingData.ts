@@ -1,9 +1,9 @@
 import type { Booking } from './schemas';
 
 /**
- * A valid booking with a surname of its own, so parallel runs can tell their bookings apart.
- * @param overrides - The fields a test cares about.
- * @returns The booking.
+ * Builds a valid booking with a unique surname.
+ * @param overrides - Fields to set.
+ * @returns Booking.
  */
 export function buildBooking(overrides: Partial<Booking> = {}): Booking {
     return {

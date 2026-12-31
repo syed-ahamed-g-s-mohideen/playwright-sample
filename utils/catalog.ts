@@ -1,5 +1,5 @@
 /**
- * Every product of the shop and its price in cents, in the order the list opens with.
+ * Products and cent prices, in default list order.
  */
 export const CATALOG = {
     'Sauce Labs Backpack': 2999,

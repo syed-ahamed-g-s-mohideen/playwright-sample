@@ -29,8 +29,7 @@ const GUARDED_PATHS = [
 
 test.describe('Sign in', () => {
     /**
-     * Test Description: Signs in with a valid account, signs out again and verifies that the sign-in form
-     * is back, empty, and that the session is over.
+     * Test Description: the form returns empty and the session ends.
      */
     test('Signs in and out', TEST_TAG_SMOKE, async ({ loginPage, productsPage }) => {
         await loginPage.open();
@@ -46,7 +45,7 @@ test.describe('Sign in', () => {
     });
 
     /**
-     * Test Description: Sends the form with the Enter key instead of the button.
+     * Test Description: submits without the button.
      */
     test('Signs in with the Enter key', TEST_TAG_REGRESSION, async ({ loginPage, productsPage }) => {
         await loginPage.open();
@@ -56,8 +55,7 @@ test.describe('Sign in', () => {
 
     for (const { when, user, message } of REFUSALS) {
         /**
-         * Test Description: Sends a sign-in that must be refused and verifies the reason shown, and that the
-         * boxes keep what was typed.
+         * Test Description: the reason shows and input is kept.
          */
         test(`Refuses the sign-in when ${when}`, TEST_TAG_REGRESSION, async ({ loginPage }) => {
             await loginPage.open();
@@ -67,7 +65,7 @@ test.describe('Sign in', () => {
     }
 
     /**
-     * Test Description: Closes the reason for a refusal and verifies that the form then works.
+     * Test Description: the form still works.
      */
     test('Signs in after the reason is closed', TEST_TAG_REGRESSION, async ({ loginPage, productsPage }) => {
         await loginPage.open();
@@ -82,7 +80,7 @@ test.describe('Sign in', () => {
     });
 
     /**
-     * Test Description: Asks for the product list without signing in and verifies that it is refused.
+     * Test Description: the list is refused.
      */
     test('Keeps a signed-out visitor away from the products', TEST_TAG_REGRESSION, async ({ loginPage }) => {
         await loginPage.open('/inventory.html');
@@ -91,7 +89,7 @@ test.describe('Sign in', () => {
 
     for (const path of GUARDED_PATHS) {
         /**
-         * Test Description: Asks for a page behind the sign-in and verifies that it is refused.
+         * Test Description: the page is refused.
          */
         test(`Keeps a signed-out visitor away from ${path}`, TEST_TAG_REGRESSION, async ({ loginPage }) => {
             await loginPage.open(path);

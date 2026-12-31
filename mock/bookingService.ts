@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
-// A stand-in for the public booking service, so that a pull request does not depend on it. It answers as the service
-// does today, known defects included. The weekly run checks the real one, which shows when the two differ.
+// Stand-in for the public booking service, known defects included; the weekly live run shows drift.
 
 type Booking = Record<string, unknown> & { bookingdates: { checkin: string; checkout: string } };
 type Answer = { status: number; body: unknown };
@@ -12,23 +11,23 @@ const tokens = new Set<string>();
 let lastId = 0;
 
 /**
- * A plain text answer.
+ * Builds a text answer.
  * @param status - HTTP status.
- * @param body - The text.
- * @returns The answer.
+ * @param body - Text.
+ * @returns Answer.
  */
 const text = (status: number, body: string): Answer => ({ status, body });
 /**
- * Tells whether a value is a date the service can read.
+ * Checks for a readable date.
  * @param value - Any value.
- * @returns Whether it is a text that holds a date.
+ * @returns Whether it is one.
  */
 const isDate = (value: unknown) => typeof value === 'string' && !Number.isNaN(Date.parse(value));
 
 /**
- * Tells whether a booking has every required field, each of the right type.
- * @param body - What was sent.
- * @returns Whether it can be saved.
+ * Checks the required fields and types.
+ * @param body - Request body.
+ * @returns Whether it is valid.
  */
 function isBooking(body: Record<string, unknown>): body is Booking {
     const dates = body.bookingdates as Partial<Booking['bookingdates']> | undefined;
@@ -44,9 +43,9 @@ function isBooking(body: Record<string, unknown>): body is Booking {
 }
 
 /**
- * Lists the ids of the bookings that match the filters.
- * @param filters - Query of the request.
- * @returns The answer. Both date filters leave out what the documentation promises, as the service does.
+ * Finds matching booking ids.
+ * @param filters - Query.
+ * @returns Answer; the date filters are wrong, like the service's.
  */
 function search(filters: URLSearchParams): Answer {
     const checkin = filters.get('checkin');
@@ -64,11 +63,11 @@ function search(filters: URLSearchParams): Answer {
 }
 
 /**
- * Changes or deletes one booking.
+ * Changes or deletes a booking.
  * @param method - PUT, PATCH or DELETE.
  * @param id - Booking id.
- * @param body - What was sent.
- * @returns The answer. An unknown id gives 405 and a wrong price is saved as null, as the service does.
+ * @param body - Request body.
+ * @returns Answer, with the service's 405 and null price quirks.
  */
 function change(method: string, id: number, body: Record<string, unknown>): Answer {
     const booking = bookings.get(id);
@@ -86,12 +85,12 @@ function change(method: string, id: number, body: Record<string, unknown>): Answ
 }
 
 /**
- * Answers one request.
+ * Routes a request.
  * @param method - HTTP method.
- * @param url - Address called.
- * @param token - Token in the cookie.
- * @param body - What was sent.
- * @returns The answer.
+ * @param url - Address.
+ * @param token - Cookie token.
+ * @param body - Request body.
+ * @returns Answer.
  */
 function answer(method: string, url: URL, token: string, body: Record<string, unknown>): Answer {
     const id = Number(url.pathname.split('/')[2]);
@@ -119,9 +118,9 @@ function answer(method: string, url: URL, token: string, body: Record<string, un
 }
 
 /**
- * Reads a request and answers it.
- * @param request - What came in.
- * @param response - Where the answer goes.
+ * Serves one request.
+ * @param request - Incoming request.
+ * @param response - Outgoing response.
  */
 async function handle(request: IncomingMessage, response: ServerResponse) {
     const chunks: Buffer[] = [];
