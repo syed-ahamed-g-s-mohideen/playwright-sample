@@ -12,13 +12,13 @@ It tests two public sites made for practice:
 
 ## What it covers
 
-| Area          | Tests                                                                                |
-| ------------- | ------------------------------------------------------------------------------------ |
-| Sign in       | Sign in and out, four refusals from one table, a signed-out visitor                  |
-| Products      | Every sort order, pictures blocked at the network, a known defect marked `test.fail` |
-| Checkout      | A full order, totals, each required field, cart kept, a known defect                 |
-| Accessibility | axe scan of six pages against WCAG 2.0, 2.1 and 2.2 A and AA                         |
-| Booking API   | Access, create, search, change, delete, refusals, schemas, two date-filter defects   |
+| Area          | Tests                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| Sign in       | Sign in and out, four refusals from one table, a signed-out visitor                                           |
+| Products      | Every sort order, pictures blocked at the network, a known defect marked `test.fail`                          |
+| Checkout      | A full order, totals, each required field, cart kept, a known defect                                          |
+| Accessibility | axe scan of six pages against WCAG 2.0, 2.1 and 2.2 A and AA                                                  |
+| Booking API   | Access, create, search, change, delete, schemas, bad bodies, unknown ids, 12 known defects marked `test.fail` |
 
 The browser tests run on Chromium, Firefox, WebKit and a phone-sized Chrome.
 
@@ -52,6 +52,7 @@ api/bookingApi/               endpoints, schemas, test data and the client
 utils/                        helpers shared by more than one page
 fixtures/                     page objects and the API client, handed to tests
 tests/setup/                  signs in once and saves the session
+mock/                         a stand-in for the booking API, for pull requests
 tests/ui/, tests/api/         the tests
 ```
 
@@ -64,11 +65,16 @@ tests/ui/, tests/api/         the tests
 - Sign in once. A setup project saves the session and the tests start from it. The sign-in tests
   start signed out.
 - Every test makes its own data, so tests run in parallel and in any order.
-- Known defects are tests marked to fail, so a fix shows up in the report.
+- Known defects are tests marked to fail, so a fix shows up in the report. Each one first checks the
+  status that the service gives today, so a service that is down does not pass for a known defect.
+- A pull request does not depend on the public sites. Its API tests run against `mock/bookingService.ts`,
+  which answers as the service does today: `MOCK_API=true npx playwright test --project=api`. The weekly run
+  uses the real service and shows when the two differ.
 
 ## Pipeline
 
 | When                   | What runs                                                                                         |
 | ---------------------- | ------------------------------------------------------------------------------------------------- |
-| Push and pull request  | Lint, format and type check, then the smoke tests                                                 |
+| Pull request           | Lint, format and type check, then the API tests against a stand-in                                |
+| Push to main           | The same, and the smoke tests on the public sites                                                 |
 | Mondays, and on demand | Lint and types, then the full suite in three shards; merged HTML report published to GitHub Pages |

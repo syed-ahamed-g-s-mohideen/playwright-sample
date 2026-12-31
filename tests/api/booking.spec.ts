@@ -123,29 +123,38 @@ test.describe('Booking API: bookings', () => {
     test('Refuses an invalid date filter', TEST_TAG_REGRESSION, async ({ bookingApi }) => {
         const response = await bookingApi.find({ checkin: 'not-a-date' });
 
+        expect([400, 500]).toContain(response.status()); // a service that is down is not the known defect
         test.fail(true, 'Invalid date filter returns 500 instead of 400');
         expect(response.status()).toBe(400);
     });
 
-    const BAD_CREATE_BODIES: { title: string; body: Record<string, unknown>; knownDefect: string }[] = [
+    const BAD_CREATE_BODIES: {
+        title: string;
+        body: Record<string, unknown>;
+        statusToday: number;
+        knownDefect: string;
+    }[] = [
         {
             title: 'Refuses a new booking with missing fields',
             body: { firstname: 'OnlyFirst' },
+            statusToday: 500,
             knownDefect: 'Missing required fields return 500 instead of 400',
         },
         {
             title: 'Refuses a new booking with wrong field types',
             body: { ...buildBooking(), firstname: 123, totalprice: 'notanumber', depositpaid: 'yes' },
+            statusToday: 500,
             knownDefect: 'Wrong field types return 500 instead of 400',
         },
         {
             title: 'Refuses a new booking ending before it starts',
             body: buildBooking({ bookingdates: { checkin: '2027-01-15', checkout: '2027-01-10' } }),
+            statusToday: 200,
             knownDefect: 'Accepts checkout before checkin with 200 instead of 400',
         },
     ];
 
-    for (const { title, body, knownDefect } of BAD_CREATE_BODIES) {
+    for (const { title, body, statusToday, knownDefect } of BAD_CREATE_BODIES) {
         /**
          * Test Description: Sends an invalid body when creating a booking and expects 400.
          */
@@ -153,6 +162,7 @@ test.describe('Booking API: bookings', () => {
             const response = await bookingApi.create(body);
 
             await deleteIfCreated(bookingApi, response);
+            expect([400, statusToday]).toContain(response.status());
             test.fail(true, knownDefect);
             expect(response.status()).toBe(400);
         });
@@ -162,6 +172,7 @@ test.describe('Booking API: bookings', () => {
         title: string;
         method: 'replace' | 'update';
         body: Record<string, unknown>;
+        statusToday?: number;
         knownDefect?: string;
     }[] = [
         { title: 'Refuses replacing a booking with an empty body', method: 'replace', body: {} },
@@ -169,23 +180,26 @@ test.describe('Booking API: bookings', () => {
             title: 'Refuses replacing a booking ending before it starts',
             method: 'replace',
             body: buildBooking({ bookingdates: { checkin: '2027-01-15', checkout: '2027-01-10' } }),
+            statusToday: 200,
             knownDefect: 'Accepts checkout before checkin with 200 instead of 400',
         },
         {
             title: 'Refuses updating a booking with wrong field types',
             method: 'update',
             body: { totalprice: 'bad' },
+            statusToday: 200,
             knownDefect: 'Coerces invalid totalprice to null and returns 200 instead of 400',
         },
         {
             title: 'Refuses updating a booking ending before it starts',
             method: 'update',
             body: { bookingdates: { checkin: '2027-01-20', checkout: '2027-01-10' } },
+            statusToday: 200,
             knownDefect: 'Accepts checkout before checkin with 200 instead of 400',
         },
     ];
 
-    for (const { title, method, body, knownDefect } of BAD_CHANGE_BODIES) {
+    for (const { title, method, body, statusToday = 400, knownDefect } of BAD_CHANGE_BODIES) {
         /**
          * Test Description: Sends an invalid body when replacing or updating an existing booking and expects 400.
          */
@@ -193,6 +207,7 @@ test.describe('Booking API: bookings', () => {
             const token = await bookingApi.token();
             const response = await bookingApi[method](booking.id, body, token);
 
+            expect([400, statusToday]).toContain(response.status());
             test.fail(Boolean(knownDefect), knownDefect ?? '');
             expect(response.status()).toBe(400);
         });
@@ -201,27 +216,31 @@ test.describe('Booking API: bookings', () => {
     const UNKNOWN_ID_CASES: {
         title: string;
         send: (api: BookingApi, token: string) => ReturnType<BookingApi['get']>;
+        statusToday?: number;
         knownDefect?: string;
     }[] = [
         { title: 'Returns 404 for GET with an unknown id', send: (api) => api.get(UNKNOWN_ID) },
         {
             title: 'Returns 404 for PUT with an unknown id',
             send: (api, token) => api.replace(UNKNOWN_ID, buildBooking(), token),
+            statusToday: 405,
             knownDefect: 'Returns 405 instead of 404 for an unknown id',
         },
         {
             title: 'Returns 404 for PATCH with an unknown id',
             send: (api, token) => api.update(UNKNOWN_ID, { totalprice: 20 }, token),
+            statusToday: 405,
             knownDefect: 'Returns 405 instead of 404 for an unknown id',
         },
         {
             title: 'Returns 404 for DELETE with an unknown id',
             send: (api, token) => api.remove(UNKNOWN_ID, token),
+            statusToday: 405,
             knownDefect: 'Returns 405 instead of 404 for an unknown id',
         },
     ];
 
-    for (const { title, send, knownDefect } of UNKNOWN_ID_CASES) {
+    for (const { title, send, statusToday = 404, knownDefect } of UNKNOWN_ID_CASES) {
         /**
          * Test Description: Sends a request for an id that does not exist and expects 404.
          */
@@ -229,6 +248,7 @@ test.describe('Booking API: bookings', () => {
             const token = await bookingApi.token();
             const response = await send(bookingApi, token);
 
+            expect([404, statusToday]).toContain(response.status());
             test.fail(Boolean(knownDefect), knownDefect ?? '');
             expect(response.status()).toBe(404);
         });
