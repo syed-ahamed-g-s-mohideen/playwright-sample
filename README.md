@@ -49,7 +49,7 @@ npm test
 pages/<page>/selectors.ts     where things are on that page
 pages/<page>/<page>.ts        what a user does there and what is verified
 api/bookingApi/               endpoints, schemas, test data and the client
-utils/                        helpers shared by more than one page
+utils/                        helpers that are not about one page, users, product catalog and tags
 fixtures/                     page objects and the API client, handed to tests
 tests/setup/                  signs in once and saves the session
 mock/                         a stand-in for the booking API, for pull requests
@@ -63,7 +63,7 @@ tests/ui/, tests/api/         the tests
 - One `configure...` method for each form or panel. It takes what to do as an object, leaves out what is not
   named, and waits until the page shows the result. `check...` methods take what is expected in the same way.
 - Each page stands alone. There is no shared component layer. A selector repeated on two pages is
-  written twice, so a change to one page cannot break another. Only common helpers live in `utils`.
+  written twice, so a change to one page cannot break another. Parsing, formatting and sorting helpers live in `utils`.
 - Sign in once. A setup project saves the session and the tests start from it. The sign-in tests
   start signed out.
 - Every test makes its own data, so tests run in parallel and in any order.
