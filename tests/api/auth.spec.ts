@@ -10,6 +10,16 @@ test.describe('Booking API: access', () => {
         expect((await bookingApi.ping()).status()).toBe(201);
     });
 
+    /**
+     * Test Description: Asks for a token with the documented account.
+     */
+    test('Gives a token for the documented account', TEST_TAG_SMOKE, async ({ bookingApi }) => {
+        const response = await bookingApi.auth();
+
+        expect(response.status()).toBe(200);
+        expect(await response.json()).toEqual({ token: expect.stringMatching(/^\w[\w-]{9,}$/) });
+    });
+
     const BAD_AUTH_BODIES: { title: string; body: Record<string, unknown> }[] = [
         { title: 'Gives no token for a wrong password', body: { ...ADMIN, password: 'wrong' } },
         { title: 'Gives no token without a password', body: { username: ADMIN.username } },

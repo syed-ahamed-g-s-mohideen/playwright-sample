@@ -12,15 +12,39 @@ type Pages = {
 };
 
 export const test = base.extend<Pages>({
+    /**
+     * Hands a test the sign-in page.
+     * @param fixtures - Playwright's own fixtures.
+     * @param fixtures.page - The browser page.
+     * @param use - Runs the test with the page object.
+     */
     loginPage: async ({ page }, use) => {
         await use(new LoginPage(page));
     },
+    /**
+     * Hands a test the product list.
+     * @param fixtures - Playwright's own fixtures.
+     * @param fixtures.page - The browser page.
+     * @param use - Runs the test with the page object.
+     */
     productsPage: async ({ page }, use) => {
         await use(new ProductsPage(page));
     },
+    /**
+     * Hands a test the cart.
+     * @param fixtures - Playwright's own fixtures.
+     * @param fixtures.page - The browser page.
+     * @param use - Runs the test with the page object.
+     */
     cartPage: async ({ page }, use) => {
         await use(new CartPage(page));
     },
+    /**
+     * Hands a test the checkout steps.
+     * @param fixtures - Playwright's own fixtures.
+     * @param fixtures.page - The browser page.
+     * @param use - Runs the test with the page object.
+     */
     checkoutPage: async ({ page }, use) => {
         await use(new CheckoutPage(page));
     },

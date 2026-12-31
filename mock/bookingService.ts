@@ -11,7 +11,18 @@ const bookings = new Map<number, Booking>();
 const tokens = new Set<string>();
 let lastId = 0;
 
+/**
+ * A plain text answer.
+ * @param status - HTTP status.
+ * @param body - The text.
+ * @returns The answer.
+ */
 const text = (status: number, body: string): Answer => ({ status, body });
+/**
+ * Tells whether a value is a date the service can read.
+ * @param value - Any value.
+ * @returns Whether it is a text that holds a date.
+ */
 const isDate = (value: unknown) => typeof value === 'string' && !Number.isNaN(Date.parse(value));
 
 /**
@@ -94,7 +105,7 @@ function answer(method: string, url: URL, token: string, body: Record<string, un
         tokens.add(created);
         return { status: 200, body: { token: created } };
     }
-    if (method === 'GET' && !id) return search(url.searchParams);
+    if (method === 'GET' && url.pathname === '/booking') return search(url.searchParams);
     if (method === 'GET') {
         return bookings.has(id) ? { status: 200, body: bookings.get(id) } : text(404, 'Not Found');
     }

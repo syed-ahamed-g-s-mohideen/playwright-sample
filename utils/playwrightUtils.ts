@@ -81,3 +81,25 @@ export async function findAccessibilityViolations(page: Page) {
         }))
         .sort((a, b) => a.id.localeCompare(b.id));
 }
+
+/**
+ * Refuses an expectation with nothing in it, which would pass without checking anything.
+ * @param expected - What a check method was given.
+ */
+export function requireExpectations(expected: object) {
+    if (Object.values(expected).every((value) => value === undefined)) {
+        throw new Error('Nothing to check: give at least one expected value.');
+    }
+}
+
+/**
+ * Refuses an option value a method does not know.
+ * @param option - Name of the option.
+ * @param value - What was given.
+ * @param choices - What the method accepts.
+ */
+export function requireChoice(option: string, value: string, choices: readonly string[]) {
+    if (!choices.includes(value)) {
+        throw new Error(`Invalid ${option} "${value}". Valid values: ${choices.join(', ')}.`);
+    }
+}

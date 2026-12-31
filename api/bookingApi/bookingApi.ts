@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext } from '@playwright/test';
 import endpoints from './endpoints';
-import { createdSchema, type Booking } from './schemas';
+import { bookingSchema, createdSchema, idListSchema, type Booking } from './schemas';
 
 // The administrator account published in the API's own documentation.
 export const ADMIN = { username: 'admin', password: process.env.BOOKER_PASSWORD ?? 'password123' };
@@ -9,6 +9,10 @@ export const ADMIN = { username: 'admin', password: process.env.BOOKER_PASSWORD 
  * Sends booking requests and returns the raw response, so each test decides what to check.
  */
 export class BookingApi {
+    /**
+     * Binds the client to a request context.
+     * @param request - Sends the requests.
+     */
     constructor(private readonly request: APIRequestContext) {}
 
     /**
@@ -62,11 +66,39 @@ export class BookingApi {
 
     /**
      * Reads one booking.
-     * @param id - Booking id.
+     * @param id - Booking id. A word can be given, to ask for an address that holds no booking.
      * @returns The response.
      */
-    get(id: number) {
+    get(id: number | string) {
         return this.request.get(endpoints.booking(id));
+    }
+
+    /**
+     * Verifies what is stored under an id.
+     * @param id - Booking id.
+     * @param expected - The whole booking, or null when there must be none.
+     * @example
+     * await bookingApi.checkBooking(id, null);
+     */
+    async checkBooking(id: number, expected: Booking | null) {
+        const response = await this.get(id);
+
+        expect(response.status()).toBe(expected ? 200 : 404);
+        if (expected) expect(bookingSchema.parse(await response.json())).toEqual(expected);
+    }
+
+    /**
+     * Verifies which bookings a search finds.
+     * @param filters - Fields to filter by, such as lastname or checkin.
+     * @param ids - Ids the search must return, and no others.
+     * @example
+     * await bookingApi.checkSearch({ lastname: 'Guest1' }, []);
+     */
+    async checkSearch(filters: Record<string, string>, ids: number[]) {
+        const response = await this.find(filters);
+
+        expect(response.status()).toBe(200);
+        expect(idListSchema.parse(await response.json())).toEqual(ids.map(toListEntry));
     }
 
     /**
@@ -109,6 +141,15 @@ export class BookingApi {
     remove(id: number, token?: string) {
         return this.request.delete(endpoints.booking(id), { headers: tokenHeader(token) });
     }
+}
+
+/**
+ * One line of a search result.
+ * @param bookingid - Booking id.
+ * @returns The line.
+ */
+function toListEntry(bookingid: number) {
+    return { bookingid };
 }
 
 /**
