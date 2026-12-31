@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
 // A stand-in for the public booking service, so that a pull request does not depend on it. It answers as the service
 // does today, known defects included. The weekly run checks the real one, which shows when the two differ.
@@ -107,7 +107,12 @@ function answer(method: string, url: URL, token: string, body: Record<string, un
     return tokens.has(token) ? change(method, id, body) : text(403, 'Forbidden');
 }
 
-createServer(async (request, response) => {
+/**
+ * Reads a request and answers it.
+ * @param request - What came in.
+ * @param response - Where the answer goes.
+ */
+async function handle(request: IncomingMessage, response: ServerResponse) {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
 
@@ -117,4 +122,6 @@ createServer(async (request, response) => {
 
     response.writeHead(status, { 'Content-Type': typeof body === 'string' ? 'text/plain' : 'application/json' });
     response.end(typeof body === 'string' ? body : JSON.stringify(body));
-}).listen(Number(process.env.PORT ?? 4400));
+}
+
+createServer((request, response) => void handle(request, response)).listen(Number(process.env.PORT ?? 4400));
