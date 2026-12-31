@@ -49,7 +49,7 @@ jobs:
         env:
           MOCK_API: 'true'
 
-  # The public sites can be slow or down, which says nothing about a pull request, so they are tried after a merge.
+  # Public sites can be down, so pull requests skip them.
   smoke:
     name: Smoke
     if: github.event_name == 'push'

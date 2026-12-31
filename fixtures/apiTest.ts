@@ -9,9 +9,21 @@ type ApiFixtures = {
 };
 
 export const test = base.extend<ApiFixtures>({
+    /**
+     * Provides the booking client.
+     * @param fixtures - Built-in fixtures.
+     * @param fixtures.request - HTTP client.
+     * @param use - Runs the test.
+     */
     bookingApi: async ({ request }, use) => {
         await use(new BookingApi(request));
     },
+    /**
+     * Provides a booking and deletes it afterwards.
+     * @param fixtures - Dependencies.
+     * @param fixtures.bookingApi - Booking client.
+     * @param use - Runs the test.
+     */
     booking: async ({ bookingApi }, use) => {
         const data = buildBooking();
         const id = await bookingApi.createAndReturnId(data);

@@ -1,28 +1,32 @@
 import { expect, type APIRequestContext } from '@playwright/test';
 import endpoints from './endpoints';
-import { createdSchema, type Booking } from './schemas';
+import { bookingSchema, createdSchema, idListSchema, type Booking } from './schemas';
 
-// The administrator account published in the API's own documentation.
+// Published in the API's documentation.
 export const ADMIN = { username: 'admin', password: process.env.BOOKER_PASSWORD ?? 'password123' };
 
 /**
- * Sends booking requests and returns the raw response, so each test decides what to check.
+ * Booking API client returning raw responses.
  */
 export class BookingApi {
+    /**
+     * Takes the request context.
+     * @param request - HTTP client.
+     */
     constructor(private readonly request: APIRequestContext) {}
 
     /**
-     * Asks for a token.
-     * @param credentials - Account to ask with.
-     * @returns The response.
+     * Requests a token.
+     * @param credentials - Login.
+     * @returns Response.
      */
     auth(credentials: Record<string, unknown> = ADMIN) {
         return this.request.post(endpoints.auth, { data: credentials });
     }
 
     /**
-     * Asks for a token and returns it.
-     * @returns The token.
+     * Fetches a token.
+     * @returns Token.
      */
     async token() {
         const { token } = (await (await this.auth()).json()) as { token?: string };
@@ -32,8 +36,8 @@ export class BookingApi {
     }
 
     /**
-     * Health check.
-     * @returns The response.
+     * Checks service health.
+     * @returns Response.
      */
     ping() {
         return this.request.get(endpoints.ping);
@@ -41,16 +45,16 @@ export class BookingApi {
 
     /**
      * Creates a booking.
-     * @param booking - What to book.
-     * @returns The response.
+     * @param booking - Body.
+     * @returns Response.
      */
     create(booking: Booking | Record<string, unknown>) {
         return this.request.post(endpoints.bookings, { data: booking });
     }
 
     /**
-     * Creates a booking for a test that needs one to exist.
-     * @param booking - What to book.
+     * Creates a booking a test depends on.
+     * @param booking - Body.
      * @returns Its id.
      */
     async createAndReturnId(booking: Booking) {
@@ -61,18 +65,46 @@ export class BookingApi {
     }
 
     /**
-     * Reads one booking.
-     * @param id - Booking id.
-     * @returns The response.
+     * Reads a booking.
+     * @param id - Id, or a word for no booking.
+     * @returns Response.
      */
-    get(id: number) {
+    get(id: number | string) {
         return this.request.get(endpoints.booking(id));
     }
 
     /**
+     * Verifies a stored booking.
+     * @param id - Booking id.
+     * @param expected - Whole booking, or null for none.
+     * @example
+     * await bookingApi.checkBooking(id, null);
+     */
+    async checkBooking(id: number, expected: Booking | null) {
+        const response = await this.get(id);
+
+        expect(response.status()).toBe(expected ? 200 : 404);
+        if (expected) expect(bookingSchema.parse(await response.json())).toEqual(expected);
+    }
+
+    /**
+     * Verifies search results.
+     * @param filters - E.g. lastname or checkin.
+     * @param ids - Exact ids expected.
+     * @example
+     * await bookingApi.checkSearch({ lastname: 'Guest1' }, []);
+     */
+    async checkSearch(filters: Record<string, string>, ids: number[]) {
+        const response = await this.find(filters);
+
+        expect(response.status()).toBe(200);
+        expect(idListSchema.parse(await response.json())).toEqual(ids.map(toListEntry));
+    }
+
+    /**
      * Searches bookings.
-     * @param filters - Fields to filter by, such as lastname or checkin.
-     * @returns The response.
+     * @param filters - E.g. lastname or checkin.
+     * @returns Response.
      */
     find(filters: Record<string, string>) {
         return this.request.get(endpoints.bookings, { params: filters });
@@ -81,20 +113,20 @@ export class BookingApi {
     /**
      * Replaces a booking.
      * @param id - Booking id.
-     * @param booking - New content.
-     * @param token - Token from auth. Leave out to send none.
-     * @returns The response.
+     * @param booking - Body.
+     * @param token - Omit to send none.
+     * @returns Response.
      */
     replace(id: number, booking: Booking | Record<string, unknown>, token?: string) {
         return this.request.put(endpoints.booking(id), { data: booking, headers: tokenHeader(token) });
     }
 
     /**
-     * Changes some fields of a booking.
+     * Patches a booking.
      * @param id - Booking id.
      * @param changes - Fields to change.
-     * @param token - Token from auth. Leave out to send none.
-     * @returns The response.
+     * @param token - Omit to send none.
+     * @returns Response.
      */
     update(id: number, changes: Partial<Booking> | Record<string, unknown>, token?: string) {
         return this.request.patch(endpoints.booking(id), { data: changes, headers: tokenHeader(token) });
@@ -103,8 +135,8 @@ export class BookingApi {
     /**
      * Deletes a booking.
      * @param id - Booking id.
-     * @param token - Token from auth. Leave out to send none.
-     * @returns The response.
+     * @param token - Omit to send none.
+     * @returns Response.
      */
     remove(id: number, token?: string) {
         return this.request.delete(endpoints.booking(id), { headers: tokenHeader(token) });
@@ -112,9 +144,18 @@ export class BookingApi {
 }
 
 /**
- * The header the API reads the token from.
- * @param token - Token from auth, if any.
- * @returns The headers to send.
+ * Builds a search result entry.
+ * @param bookingid - Booking id.
+ * @returns Entry.
+ */
+function toListEntry(bookingid: number) {
+    return { bookingid };
+}
+
+/**
+ * Builds the token header.
+ * @param token - Auth token.
+ * @returns Headers.
  */
 function tokenHeader(token?: string): Record<string, string> {
     return token ? { Cookie: `token=${token}` } : {};

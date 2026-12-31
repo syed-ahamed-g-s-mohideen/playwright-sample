@@ -1,8 +1,55 @@
 import { expect, type Page } from '@playwright/test';
-import { readAmounts, toCents, verifyPath } from '@utils/playwrightUtils';
+import {
+    formatCents,
+    readAmounts,
+    requireChoice,
+    requireExpectations,
+    sortedCopy,
+    verifyBadge,
+    verifyCounts,
+    verifyPath,
+    verifyTexts,
+} from '@utils/playwrightUtils';
 import selectors from './selectors';
 
-export type SortOrder = 'az' | 'za' | 'lohi' | 'hilo';
+const SORT_ORDERS = ['az', 'za', 'lohi', 'hilo'] as const;
+const PROCEED = ['cart', 'signOut'] as const;
+
+export type SortOrder = (typeof SORT_ORDERS)[number];
+
+/**
+ * Product list actions; omitted keys are skipped.
+ */
+export type ProductListChanges = {
+    /**
+     * One order, or several in turn.
+     */
+    sortBy?: SortOrder | SortOrder[];
+    add?: string[];
+    remove?: string[];
+    proceed?: (typeof PROCEED)[number];
+};
+
+/**
+ * Product list checks; omitted keys are skipped.
+ */
+export type ProductListState = {
+    count?: number;
+    names?: string[];
+    /**
+     * Cents by product name.
+     */
+    prices?: Record<string, number>;
+    sortedBy?: SortOrder;
+    inCart?: string[];
+    notInCart?: string[];
+    /**
+     * 0 for no badge.
+     */
+    cartCount?: number;
+    pictureCount?: number;
+    hasOwnPictures?: true;
+};
 
 /**
  * The product list.
@@ -10,121 +57,175 @@ export type SortOrder = 'az' | 'za' | 'lohi' | 'hilo';
 export class ProductsPage {
     private readonly selectors: ReturnType<typeof selectors>;
 
+    /**
+     * Takes the page.
+     * @param page - Browser page.
+     */
     constructor(private readonly page: Page) {
         this.selectors = selectors(page);
     }
 
     /**
-     * Opens the page. The browser must already be signed in.
+     * Opens the list, signed in.
      */
     async open() {
         await this.page.goto('/inventory.html');
-    }
-
-    /**
-     * Verifies that the list is shown.
-     */
-    async verifyOpen() {
-        await verifyPath(this.page, '/inventory.html');
         await expect(this.selectors.title).toHaveText('Products');
     }
 
     /**
-     * Verifies how many products are listed.
-     * @param count - Expected number.
+     * Sorts, adds, removes, then optionally leaves.
+     * @param config - Actions.
+     * @param config.sortBy - 'az', 'za', 'lohi', 'hilo' or a list.
+     * @param config.add - Names to add.
+     * @param config.remove - Names to remove.
+     * @param config.proceed - 'cart' or 'signOut'.
+     * @example
+     * await productsPage.configureProducts({ add: ['Sauce Labs Backpack'], proceed: 'cart' });
      */
-    async verifyProductCount(count: number) {
-        await expect(this.selectors.items).toHaveCount(count);
+    async configureProducts(config: ProductListChanges) {
+        const { sortBy = [], add = [], remove = [], proceed } = config;
+        if (proceed !== undefined) requireChoice('proceed', proceed, PROCEED);
+
+        await this.configureSort([sortBy].flat());
+        await this.configureAdded(add);
+        await this.configureRemoved(remove);
+        switch (proceed) {
+            case 'cart':
+                await this.openCart();
+                break;
+            case 'signOut':
+                await this.signOut();
+                break;
+        }
     }
 
     /**
-     * Sorts the list.
-     * @param order - Order to pick.
+     * Verifies the product list.
+     * @param expected - Checks.
+     * @param expected.count - Products listed.
+     * @param expected.names - All, in order.
+     * @param expected.prices - Cents by name.
+     * @param expected.sortedBy - Sort order.
+     * @param expected.inCart - Names offering "Remove".
+     * @param expected.notInCart - Names offering "Add to cart".
+     * @param expected.cartCount - 0 for no badge.
+     * @param expected.pictureCount - Pictures shown.
+     * @param expected.hasOwnPictures - No shared pictures.
+     * @example
+     * await productsPage.checkProducts({ cartCount: 1, inCart: ['Sauce Labs Backpack'] });
      */
-    async sortBy(order: SortOrder) {
-        await this.selectors.sort.selectOption(order);
+    async checkProducts(expected: ProductListState) {
+        requireExpectations(expected);
+        const { count, names, sortedBy, cartCount, pictureCount, hasOwnPictures } = expected;
+
+        await verifyPath(this.page, '/inventory.html');
+        await expect(this.selectors.title).toHaveText('Products');
+        await verifyCounts([
+            [this.selectors.items, count],
+            [this.selectors.pictures, pictureCount],
+        ]);
+        await verifyTexts([[this.selectors.names, names]]);
+        if (sortedBy !== undefined) await this.checkOrder(sortedBy);
+        if (cartCount !== undefined) await verifyBadge(this.selectors.cartCount, cartCount);
+        await this.checkCards(expected);
+        if (hasOwnPictures) await this.checkOwnPictures();
     }
 
     /**
-     * Verifies that the list is in the picked order.
-     * @param order - Order that was picked.
+     * Applies sort orders in turn.
+     * @param orders - Sort orders.
      */
-    async verifySorted(order: SortOrder) {
-        const byPrice = order === 'lohi' || order === 'hilo';
-
-        await expect(async () => {
-            const shown = byPrice
-                ? await readAmounts(this.selectors.prices)
-                : await this.selectors.names.allTextContents();
-            const expected = [...shown].sort((a, b) =>
-                typeof a === 'number' ? a - (b as number) : a.localeCompare(b as string),
-            );
-
-            if (order === 'za' || order === 'hilo') expected.reverse();
-            expect(shown).toHaveLength(6);
-            expect(shown).toEqual(expected);
-        }).toPass();
-    }
-
-    /**
-     * Adds products to the cart.
-     * @param names - Product names as listed.
-     */
-    async addToCart(...names: string[]) {
-        for (const name of names) await this.selectors.addToCart(name).click();
-    }
-
-    /**
-     * Reads the prices of the named products in whole cents.
-     * @param names - Product names as listed.
-     * @returns The prices in cents, in the same order as the names.
-     */
-    async readPrices(...names: string[]) {
-        const prices: number[] = [];
-
-        for (const name of names) prices.push(toCents(await this.selectors.price(name).innerText()));
-        return prices;
-    }
-
-    /**
-     * Verifies the number shown on the cart.
-     * @param count - Expected number.
-     */
-    async verifyCartCount(count: number) {
-        await expect(this.selectors.cartCount).toHaveText(String(count));
-    }
-
-    /**
-     * Verifies how many pictures are shown.
-     * @param count - Expected number.
-     */
-    async verifyPictureCount(count: number) {
-        await expect(this.selectors.pictures).toHaveCount(count);
-    }
-
-    /**
-     * Verifies that each product has a picture of its own.
-     */
-    async verifyOwnPictures() {
-        const sources = await this.selectors.pictures.evaluateAll((images) =>
-            images.map((image) => image.getAttribute('src')),
-        );
-
-        expect(new Set(sources).size).toBe(sources.length);
+    private async configureSort(orders: SortOrder[]) {
+        for (const order of orders) {
+            requireChoice('sortBy', order, SORT_ORDERS);
+            await this.selectors.sort.selectOption(order);
+            await expect(this.selectors.sort).toHaveValue(order);
+        }
     }
 
     /**
      * Opens the cart.
      */
-    async openCart() {
+    private async openCart() {
         await this.selectors.cartLink.click();
+        await verifyPath(this.page, '/cart.html');
     }
 
     /**
-     * Signs out through the side menu.
+     * Signs out through the menu.
      */
-    async logout() {
+    private async signOut() {
         await this.selectors.menuButton.click();
         await this.selectors.logout.click();
+        await expect(this.selectors.loginButton).toBeVisible();
+    }
+
+    /**
+     * Adds products.
+     * @param names - Product names.
+     */
+    private async configureAdded(names: string[]) {
+        for (const name of names) {
+            await this.selectors.addToCart(name).click();
+            await expect(this.selectors.remove(name)).toBeVisible();
+        }
+    }
+
+    /**
+     * Removes products.
+     * @param names - Product names.
+     */
+    private async configureRemoved(names: string[]) {
+        for (const name of names) {
+            await this.selectors.remove(name).click();
+            await expect(this.selectors.addToCart(name)).toBeVisible();
+        }
+    }
+
+    /**
+     * Verifies price and button per product.
+     * @param expected - Checks.
+     * @param expected.prices - Cents by name.
+     * @param expected.inCart - Names offering "Remove".
+     * @param expected.notInCart - Names offering "Add to cart".
+     */
+    private async checkCards({ prices = {}, inCart = [], notInCart = [] }: ProductListState) {
+        for (const [name, cents] of Object.entries(prices)) {
+            await expect(this.selectors.price(name)).toHaveText(formatCents(cents));
+        }
+        for (const name of inCart) await expect(this.selectors.remove(name)).toBeVisible();
+        for (const name of notInCart) await expect(this.selectors.addToCart(name)).toBeVisible();
+    }
+
+    /**
+     * Verifies the order of all six products.
+     * @param order - Sort order.
+     */
+    private async checkOrder(order: SortOrder) {
+        const byPrice = order === 'lohi' || order === 'hilo';
+
+        await expect(this.selectors.sort).toHaveValue(order);
+        await expect(async () => {
+            const shown = byPrice
+                ? await readAmounts(this.selectors.prices)
+                : await this.selectors.names.allTextContents();
+
+            expect(shown).toHaveLength(6);
+            expect(shown).toEqual(sortedCopy(shown, order === 'za' || order === 'hilo'));
+        }).toPass();
+    }
+
+    /**
+     * Verifies no picture is shared.
+     */
+    private async checkOwnPictures() {
+        const sources = await this.selectors.pictures.evaluateAll((images) =>
+            images.map((image) => image.getAttribute('src')),
+        );
+
+        expect(sources.length).toBeGreaterThan(0);
+        expect(sources.every(Boolean)).toBe(true);
+        expect(new Set(sources).size).toBe(sources.length);
     }
 }

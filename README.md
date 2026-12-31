@@ -14,10 +14,10 @@ It tests two public sites made for practice:
 
 | Area          | Tests                                                                                                         |
 | ------------- | ------------------------------------------------------------------------------------------------------------- |
-| Sign in       | Sign in and out, four refusals from one table, a signed-out visitor                                           |
-| Products      | Every sort order, pictures blocked at the network, a known defect marked `test.fail`                          |
-| Checkout      | A full order, totals, each required field, cart kept, a known defect                                          |
-| Accessibility | axe scan of six pages against WCAG 2.0, 2.1 and 2.2 A and AA                                                  |
+| Sign in       | Sign in and out, the Enter key, six refusals from one table, a signed-out visitor on every page               |
+| Products      | Names, prices and pictures, every sort order, adding and removing, pictures blocked, a known defect           |
+| Checkout      | A full order, totals, each required field, cancelling, cart kept, a known defect                              |
+| Accessibility | axe scan of six pages, two of them in two states, against WCAG 2.0, 2.1 and 2.2 A and AA                      |
 | Booking API   | Access, create, search, change, delete, schemas, bad bodies, unknown ids, 12 known defects marked `test.fail` |
 
 The browser tests run on Chromium, Firefox, WebKit and a phone-sized Chrome.
@@ -49,7 +49,7 @@ npm test
 pages/<page>/selectors.ts     where things are on that page
 pages/<page>/<page>.ts        what a user does there and what is verified
 api/bookingApi/               endpoints, schemas, test data and the client
-utils/                        helpers shared by more than one page
+utils/                        helpers that are not about one page, users, product catalog and tags
 fixtures/                     page objects and the API client, handed to tests
 tests/setup/                  signs in once and saves the session
 mock/                         a stand-in for the booking API, for pull requests
@@ -60,8 +60,10 @@ tests/ui/, tests/api/         the tests
 
 - Selectors apart from actions. A page class calls `this.selectors.name`, so a changed page is
   fixed in one file.
+- One `configure...` method for each form or panel. It takes what to do as an object, leaves out what is not
+  named, and waits until the page shows the result. `check...` methods take what is expected in the same way.
 - Each page stands alone. There is no shared component layer. A selector repeated on two pages is
-  written twice, so a change to one page cannot break another. Only common helpers live in `utils`.
+  written twice, so a change to one page cannot break another. Parsing, formatting and sorting helpers live in `utils`.
 - Sign in once. A setup project saves the session and the tests start from it. The sign-in tests
   start signed out.
 - Every test makes its own data, so tests run in parallel and in any order.

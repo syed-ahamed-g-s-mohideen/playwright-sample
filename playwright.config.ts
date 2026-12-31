@@ -2,15 +2,15 @@ import { defineConfig, devices } from '@playwright/test';
 import { SIGNED_IN_STATE } from './utils/users';
 
 const SHOP_URL = 'https://www.saucedemo.com';
-// Pull requests test against the stand-in of this repository, and not against the public service.
+// Pull requests use the stand-in.
 const IS_MOCKED = process.env.MOCK_API === 'true';
 const API_URL = IS_MOCKED ? 'http://localhost:4400' : 'https://restful-booker.herokuapp.com';
 
 /**
- * A browser project of the shop tests. Each starts from the session the setup project saved.
+ * Builds a signed-in browser project.
  * @param name - Project name.
- * @param device - Device to copy.
- * @returns The project.
+ * @param device - Device profile.
+ * @returns Project.
  */
 function browser(name: string, device: keyof typeof devices) {
     return {
@@ -23,11 +23,11 @@ function browser(name: string, device: keyof typeof devices) {
 
 export default defineConfig({
     fullyParallel: true,
-    // Public practice sites can be slow to load, above all with several browsers at once.
+    // Public sites can be slow.
     timeout: 60_000,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 1 : 0,
-    // Nothing outside this repository can be slow here, so a flaky test is a fault. Live runs only name them.
+    // Flakiness against the stand-in is a fault.
     failOnFlakyTests: IS_MOCKED,
     webServer: IS_MOCKED ? { command: 'node mock/bookingService.ts', url: `${API_URL}/ping` } : undefined,
     workers: process.env.CI ? 2 : 4,

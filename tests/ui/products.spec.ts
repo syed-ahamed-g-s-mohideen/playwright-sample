@@ -1,5 +1,6 @@
 import { expect, test } from '@fixtures/uiTest';
 import type { SortOrder } from '@pages/productsPage/productsPage';
+import { BACKPACK, BIKE_LIGHT, CATALOG, PRODUCT_NAMES } from '@utils/catalog';
 import { blockImages } from '@utils/playwrightUtils';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@utils/tags';
 import { SIGNED_OUT_STATE, USERS } from '@utils/users';
@@ -13,37 +14,77 @@ const ORDERS: { order: SortOrder; label: string }[] = [
 
 test.describe('Products', () => {
     /**
-     * Test Description: Verifies that every product is listed, each with its own picture.
+     * Test Description: prices, own pictures and an empty cart.
      */
     test('Lists every product', TEST_TAG_SMOKE, async ({ productsPage }) => {
         await productsPage.open();
-        await productsPage.verifyOpen();
-        await productsPage.verifyProductCount(6);
-        await productsPage.verifyPictureCount(6);
-        await productsPage.verifyOwnPictures();
+        await productsPage.checkProducts({
+            count: 6,
+            names: PRODUCT_NAMES,
+            prices: CATALOG,
+            pictureCount: 6,
+            hasOwnPictures: true,
+            notInCart: PRODUCT_NAMES,
+            cartCount: 0,
+        });
     });
 
     for (const { order, label } of ORDERS) {
         /**
-         * Test Description: Sorts the list and verifies the order shown.
+         * Test Description: order, with prices kept per product.
          */
         test(`Sorts by ${label}`, TEST_TAG_REGRESSION, async ({ productsPage }) => {
             await productsPage.open();
-            // The list opens sorted A to Z, so another order comes first.
-            await productsPage.sortBy('za');
-            await productsPage.sortBy(order);
-            await productsPage.verifySorted(order);
+            // The list opens A to Z, so pick another order first.
+            await productsPage.configureProducts({ sortBy: ['za', order] });
+            await productsPage.checkProducts({ count: 6, sortedBy: order, prices: CATALOG });
         });
     }
 
     /**
-     * Test Description: Blocks every picture and verifies that a product can still be added to the cart.
+     * Test Description: add two, remove one.
+     */
+    test('Adds and removes products from the list', TEST_TAG_REGRESSION, async ({ productsPage }) => {
+        await productsPage.open();
+        await productsPage.configureProducts({ add: [BACKPACK, BIKE_LIGHT] });
+        await productsPage.checkProducts({ cartCount: 2, inCart: [BACKPACK, BIKE_LIGHT] });
+
+        await productsPage.configureProducts({ remove: [BACKPACK] });
+        await productsPage.checkProducts({ cartCount: 1, inCart: [BIKE_LIGHT], notInCart: [BACKPACK] });
+
+        await productsPage.configureProducts({ remove: [BIKE_LIGHT] });
+        await productsPage.checkProducts({ cartCount: 0, notInCart: PRODUCT_NAMES });
+    });
+
+    /**
+     * Test Description: survives sorting and reload.
+     */
+    test('Keeps the cart while the list is sorted', TEST_TAG_REGRESSION, async ({ page, productsPage }) => {
+        await productsPage.open();
+        await productsPage.configureProducts({ add: [BACKPACK], sortBy: 'lohi' });
+        await productsPage.checkProducts({ sortedBy: 'lohi', cartCount: 1, inCart: [BACKPACK] });
+
+        await page.reload();
+        await productsPage.checkProducts({ cartCount: 1, inCart: [BACKPACK], notInCart: [BIKE_LIGHT] });
+    });
+
+    /**
+     * Test Description: the count with all added.
+     */
+    test('Takes every product at once', TEST_TAG_REGRESSION, async ({ productsPage, cartPage }) => {
+        await productsPage.open();
+        await productsPage.configureProducts({ add: PRODUCT_NAMES, proceed: 'cart' });
+        await cartPage.checkCart({ names: PRODUCT_NAMES, prices: Object.values(CATALOG), cartCount: 6 });
+    });
+
+    /**
+     * Test Description: adding works without pictures.
      */
     test('Still sells when pictures fail to load', TEST_TAG_REGRESSION, async ({ page, productsPage }) => {
         const blocked = await blockImages(page);
         await productsPage.open();
-        await productsPage.addToCart('Sauce Labs Backpack');
-        await productsPage.verifyCartCount(1);
+        await productsPage.configureProducts({ add: [BACKPACK] });
+        await productsPage.checkProducts({ cartCount: 1, inCart: [BACKPACK] });
         expect(blocked.length).toBeGreaterThan(0);
     });
 });
@@ -52,15 +93,13 @@ test.describe('Products: known defect of the problem account', () => {
     test.use({ storageState: SIGNED_OUT_STATE });
 
     /**
-     * Test Description: The site gives this account one picture for every product. The test is expected to
-     * fail, and reports when the defect is fixed.
+     * Test Description: known defect, this account shows one picture for all.
      */
     test('Shows each product its own picture', TEST_TAG_REGRESSION, async ({ loginPage, productsPage }) => {
         await loginPage.open();
-        await loginPage.signIn(USERS.problem);
-        await productsPage.verifyOpen();
-        await productsPage.verifyPictureCount(6);
+        await loginPage.configureSignIn(USERS.problem);
+        await productsPage.checkProducts({ count: 6, pictureCount: 6 });
         test.fail(true, 'problem_user sees the same picture on every product');
-        await productsPage.verifyOwnPictures();
+        await productsPage.checkProducts({ hasOwnPictures: true });
     });
 });

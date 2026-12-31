@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Unknown fields are refused.
+// Refuses unknown fields.
 export const bookingSchema = z.strictObject({
     firstname: z.string(),
     lastname: z.string(),

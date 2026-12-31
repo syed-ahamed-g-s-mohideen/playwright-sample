@@ -4,10 +4,20 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@utils/tags';
 
 test.describe('Booking API: access', () => {
     /**
-     * Test Description: Verifies that the service is up.
+     * Test Description: the service is up.
      */
     test('Answers the health check', TEST_TAG_SMOKE, async ({ bookingApi }) => {
         expect((await bookingApi.ping()).status()).toBe(201);
+    });
+
+    /**
+     * Test Description: the documented account works.
+     */
+    test('Gives a token for the documented account', TEST_TAG_SMOKE, async ({ bookingApi }) => {
+        const response = await bookingApi.auth();
+
+        expect(response.status()).toBe(200);
+        expect(await response.json()).toEqual({ token: expect.stringMatching(/^\w[\w-]{9,}$/) });
     });
 
     const BAD_AUTH_BODIES: { title: string; body: Record<string, unknown> }[] = [
@@ -20,8 +30,7 @@ test.describe('Booking API: access', () => {
 
     for (const { title, body } of BAD_AUTH_BODIES) {
         /**
-         * Test Description: Asks for a token with invalid credentials. The API answers 200 and puts the
-         * refusal in the body, so the body is what is checked.
+         * Test Description: the refusal comes in a 200 body.
          */
         test(title, TEST_TAG_REGRESSION, async ({ bookingApi }) => {
             const response = await bookingApi.auth(body);
