@@ -1,29 +1,49 @@
 import { expect, type Page } from '@playwright/test';
-import { readAmounts, requireChoice, requireExpectations, toCents, verifyPath } from '@utils/playwrightUtils';
+import {
+    formatCents,
+    readAmounts,
+    requireChoice,
+    requireExpectations,
+    sortedCopy,
+    verifyBadge,
+    verifyPath,
+} from '@utils/playwrightUtils';
 import selectors from './selectors';
 
 const SORT_ORDERS = ['az', 'za', 'lohi', 'hilo'] as const;
+const PROCEED = ['cart', 'signOut'] as const;
 
 export type SortOrder = (typeof SORT_ORDERS)[number];
 
-/** What to do on the product list. A value left out is left alone. */
+/**
+ * What to do on the product list. A value left out is left alone.
+ */
 export type ProductListChanges = {
-    sortBy?: SortOrder;
+    /**
+     * Order to pick, or several to pick one after another.
+     */
+    sortBy?: SortOrder | SortOrder[];
     add?: string[];
     remove?: string[];
-    openCart?: boolean;
+    proceed?: (typeof PROCEED)[number];
 };
 
-/** What the product list must show. A value left out is not checked. */
+/**
+ * What the product list must show. A value left out is not checked.
+ */
 export type ProductListState = {
     count?: number;
     names?: string[];
-    /** Price in whole cents of some products, by name. */
+    /**
+     * Price in whole cents of some products, by name.
+     */
     prices?: Record<string, number>;
     sortedBy?: SortOrder;
     inCart?: string[];
     notInCart?: string[];
-    /** 0 means that the cart shows no number. */
+    /**
+     * 0 means that the cart shows no number.
+     */
     cartCount?: number;
     pictureCount?: number;
     hasOwnPictures?: true;
@@ -44,31 +64,32 @@ export class ProductsPage {
     }
 
     /**
-     * Opens the page. The browser must already be signed in.
+     * Opens the page and waits for the list. The browser must already be signed in.
      */
     async open() {
         await this.page.goto('/inventory.html');
+        await expect(this.selectors.title).toHaveText('Products');
     }
 
     /**
-     * Works the product list: sorts it, adds and removes products, then opens the cart. Each step waits for the
-     * page to show it.
+     * Works the product list: sorts it, adds and removes products, then leaves it. Each step waits for the page to
+     * show it.
      * @param config - What to do.
-     * @param config.sortBy - Order to pick: 'az', 'za', 'lohi' or 'hilo'.
+     * @param config.sortBy - Order to pick: 'az', 'za', 'lohi' or 'hilo', or a list of them picked one after another.
      * @param config.add - Names of the products to put in the cart.
      * @param config.remove - Names of the products to take out of the cart.
-     * @param config.openCart - True to open the cart at the end.
+     * @param config.proceed - 'cart' to open the cart, or 'signOut' through the side menu to the sign-in form.
      * @example
-     * await productsPage.configureProducts({ add: ['Sauce Labs Backpack'], openCart: true });
+     * await productsPage.configureProducts({ add: ['Sauce Labs Backpack'], proceed: 'cart' });
      */
-    async configureProducts({ sortBy, add, remove, openCart }: ProductListChanges) {
-        if (sortBy !== undefined) await this.configureSort(sortBy);
+    async configureProducts({ sortBy, add, remove, proceed }: ProductListChanges) {
+        if (proceed !== undefined) requireChoice('proceed', proceed, PROCEED);
+
+        if (sortBy !== undefined) await this.configureSort([sortBy].flat());
         if (add !== undefined) await this.configureAdded(add);
         if (remove !== undefined) await this.configureRemoved(remove);
-        if (openCart) {
-            await this.selectors.cartLink.click();
-            await verifyPath(this.page, '/cart.html');
-        }
+        if (proceed === 'cart') await this.openCart();
+        if (proceed === 'signOut') await this.signOut();
     }
 
     /**
@@ -95,41 +116,39 @@ export class ProductsPage {
         if (count !== undefined) await expect(this.selectors.items).toHaveCount(count);
         if (names !== undefined) await expect(this.selectors.names).toHaveText(names);
         if (sortedBy !== undefined) await this.checkOrder(sortedBy);
-        if (cartCount !== undefined) await this.checkCartCount(cartCount);
+        if (cartCount !== undefined) await verifyBadge(this.selectors.cartCount, cartCount);
         await this.checkCards(expected);
         if (pictureCount !== undefined) await expect(this.selectors.pictures).toHaveCount(pictureCount);
         if (hasOwnPictures) await this.checkOwnPictures();
     }
 
     /**
-     * Reads the prices of the named products in whole cents.
-     * @param names - Product names as listed.
-     * @returns The prices in cents, in the same order as the names.
+     * Picks orders in the sort list, one after another.
+     * @param orders - Orders to pick.
      */
-    async readPrices(...names: string[]) {
-        const prices: number[] = [];
+    private async configureSort(orders: SortOrder[]) {
+        for (const order of orders) {
+            requireChoice('sortBy', order, SORT_ORDERS);
+            await this.selectors.sort.selectOption(order);
+            await expect(this.selectors.sort).toHaveValue(order);
+        }
+    }
 
-        for (const name of names) prices.push(toCents(await this.selectors.price(name).innerText()));
-        return prices;
+    /**
+     * Opens the cart from the page header.
+     */
+    private async openCart() {
+        await this.selectors.cartLink.click();
+        await verifyPath(this.page, '/cart.html');
     }
 
     /**
      * Signs out through the side menu and waits for the sign-in form.
      */
-    async logout() {
+    private async signOut() {
         await this.selectors.menuButton.click();
         await this.selectors.logout.click();
         await expect(this.selectors.loginButton).toBeVisible();
-    }
-
-    /**
-     * Picks an order in the sort list.
-     * @param order - Order to pick.
-     */
-    private async configureSort(order: SortOrder) {
-        requireChoice('sortBy', order, SORT_ORDERS);
-        await this.selectors.sort.selectOption(order);
-        await expect(this.selectors.sort).toHaveValue(order);
     }
 
     /**
@@ -163,19 +182,10 @@ export class ProductsPage {
      */
     private async checkCards({ prices = {}, inCart = [], notInCart = [] }: ProductListState) {
         for (const [name, cents] of Object.entries(prices)) {
-            await expect(this.selectors.price(name)).toHaveText(`$${(cents / 100).toFixed(2)}`);
+            await expect(this.selectors.price(name)).toHaveText(formatCents(cents));
         }
         for (const name of inCart) await expect(this.selectors.remove(name)).toBeVisible();
         for (const name of notInCart) await expect(this.selectors.addToCart(name)).toBeVisible();
-    }
-
-    /**
-     * Verifies the number shown on the cart.
-     * @param count - Expected number. 0 means that no number is shown.
-     */
-    private async checkCartCount(count: number) {
-        if (count === 0) await expect(this.selectors.cartCount).toHaveCount(0);
-        else await expect(this.selectors.cartCount).toHaveText(String(count));
     }
 
     /**
@@ -190,13 +200,9 @@ export class ProductsPage {
             const shown = byPrice
                 ? await readAmounts(this.selectors.prices)
                 : await this.selectors.names.allTextContents();
-            const expected = [...shown].sort((a, b) =>
-                typeof a === 'number' ? a - (b as number) : a.localeCompare(b as string),
-            );
 
-            if (order === 'za' || order === 'hilo') expected.reverse();
             expect(shown).toHaveLength(6);
-            expect(shown).toEqual(expected);
+            expect(shown).toEqual(sortedCopy(shown, order === 'za' || order === 'hilo'));
         }).toPass();
     }
 

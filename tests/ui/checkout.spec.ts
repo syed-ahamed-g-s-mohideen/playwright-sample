@@ -1,9 +1,8 @@
 import { test } from '@fixtures/uiTest';
+import { BACKPACK, BIKE_LIGHT, CATALOG } from '@utils/catalog';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@utils/tags';
 import { SIGNED_OUT_STATE, USERS } from '@utils/users';
 
-const BACKPACK = 'Sauce Labs Backpack';
-const BIKE_LIGHT = 'Sauce Labs Bike Light';
 const CUSTOMER = { firstName: 'Test', lastName: 'Buyer', postalCode: '600001' };
 const PAYMENT = 'SauceCard #31337';
 const SHIPPING = 'Free Pony Express Delivery!';
@@ -24,7 +23,7 @@ test.describe('Checkout', () => {
      */
     test.beforeEach('Put a product in the cart', async ({ productsPage }) => {
         await productsPage.open();
-        await productsPage.configureProducts({ add: [BACKPACK], openCart: true });
+        await productsPage.configureProducts({ add: [BACKPACK], proceed: 'cart' });
     });
 
     /**
@@ -32,13 +31,11 @@ test.describe('Checkout', () => {
      * afterwards.
      */
     test('Places an order', TEST_TAG_SMOKE, async ({ productsPage, cartPage, checkoutPage }) => {
-        await productsPage.open();
-        const expectedPrices = await productsPage.readPrices(BACKPACK);
+        const expectedPrices = [CATALOG[BACKPACK]];
 
-        await productsPage.configureProducts({ openCart: true });
         await cartPage.checkCart({ names: [BACKPACK], quantities: [1], prices: expectedPrices });
         await cartPage.configureCart({ proceed: 'checkout' });
-        await checkoutPage.configureDetails({ ...CUSTOMER, proceed: 'continue' });
+        await checkoutPage.configureCheckout({ ...CUSTOMER, details: 'continue' });
         await checkoutPage.checkOverview({
             names: [BACKPACK],
             quantities: [1],
@@ -46,10 +43,10 @@ test.describe('Checkout', () => {
             payment: PAYMENT,
             shipping: SHIPPING,
         });
-        await checkoutPage.configureOverview({ proceed: 'finish' });
+        await checkoutPage.configureCheckout({ overview: 'finish' });
         await checkoutPage.checkConfirmation({ ...CONFIRMATION, cartCount: 0 });
 
-        await checkoutPage.backToProducts();
+        await checkoutPage.configureCheckout({ backToProducts: true });
         await productsPage.checkProducts({ cartCount: 0, notInCart: [BACKPACK] });
         await cartPage.open();
         await cartPage.checkCart({ names: [], cartCount: 0 });
@@ -91,12 +88,12 @@ test.describe('Checkout', () => {
             const incomplete = { ...CUSTOMER, [field]: '' };
 
             await cartPage.configureCart({ proceed: 'checkout' });
-            await checkoutPage.configureDetails({ ...incomplete, proceed: 'continue' });
+            await checkoutPage.configureCheckout({ ...incomplete, details: 'continue' });
             await checkoutPage.checkDetails({ ...incomplete, missingField: label });
 
-            await checkoutPage.configureDetails({ dismissError: true, [field]: CUSTOMER[field] });
+            await checkoutPage.configureCheckout({ dismissError: true, [field]: CUSTOMER[field] });
             await checkoutPage.checkDetails({ ...CUSTOMER, missingField: null });
-            await checkoutPage.configureDetails({ proceed: 'continue' });
+            await checkoutPage.configureCheckout({ details: 'continue' });
             await checkoutPage.checkOverview({ names: [BACKPACK] });
         });
     }
@@ -106,7 +103,7 @@ test.describe('Checkout', () => {
      */
     test('Names the first detail when all are missing', TEST_TAG_REGRESSION, async ({ cartPage, checkoutPage }) => {
         await cartPage.configureCart({ proceed: 'checkout' });
-        await checkoutPage.configureDetails({ proceed: 'continue' });
+        await checkoutPage.configureCheckout({ details: 'continue' });
         await checkoutPage.checkDetails({ firstName: '', lastName: '', postalCode: '', missingField: 'First Name' });
     });
 
@@ -115,7 +112,7 @@ test.describe('Checkout', () => {
      */
     test('Keeps the cart when the details are cancelled', TEST_TAG_REGRESSION, async ({ cartPage, checkoutPage }) => {
         await cartPage.configureCart({ proceed: 'checkout' });
-        await checkoutPage.configureDetails({ ...CUSTOMER, proceed: 'cancel' });
+        await checkoutPage.configureCheckout({ ...CUSTOMER, details: 'cancel' });
         await cartPage.checkCart({ names: [BACKPACK], quantities: [1], cartCount: 1 });
     });
 
@@ -127,8 +124,7 @@ test.describe('Checkout', () => {
         TEST_TAG_REGRESSION,
         async ({ cartPage, checkoutPage, productsPage }) => {
             await cartPage.configureCart({ proceed: 'checkout' });
-            await checkoutPage.configureDetails({ ...CUSTOMER, proceed: 'continue' });
-            await checkoutPage.configureOverview({ proceed: 'cancel' });
+            await checkoutPage.configureCheckout({ ...CUSTOMER, details: 'continue', overview: 'cancel' });
             await productsPage.checkProducts({ cartCount: 1, inCart: [BACKPACK] });
         },
     );
@@ -149,12 +145,12 @@ test.describe('Checkout: known defect of the error account', () => {
 
             await loginPage.open();
             await loginPage.configureSignIn(USERS.error);
-            await productsPage.configureProducts({ add: [BACKPACK], openCart: true });
+            await productsPage.configureProducts({ add: [BACKPACK], proceed: 'cart' });
             await cartPage.configureCart({ proceed: 'checkout' });
-            await checkoutPage.configureDetails(others);
+            await checkoutPage.configureCheckout(others);
             await checkoutPage.checkDetails(others);
             test.fail(true, 'error_user cannot type a last name');
-            await checkoutPage.configureDetails({ lastName });
+            await checkoutPage.configureCheckout({ lastName });
             await checkoutPage.checkDetails({ lastName });
         },
     );
@@ -165,15 +161,15 @@ test.describe('Checkout: more than one product', () => {
      * Test Description: Orders two products and verifies that the sum covers both.
      */
     test('Adds up the prices', TEST_TAG_REGRESSION, async ({ productsPage, cartPage, checkoutPage }) => {
-        await productsPage.open();
-        const expectedPrices = await productsPage.readPrices(BACKPACK, BIKE_LIGHT);
+        const expectedPrices = [CATALOG[BACKPACK], CATALOG[BIKE_LIGHT]];
 
+        await productsPage.open();
         await productsPage.configureProducts({ add: [BACKPACK, BIKE_LIGHT] });
         await productsPage.checkProducts({ cartCount: 2 });
-        await productsPage.configureProducts({ openCart: true });
+        await productsPage.configureProducts({ proceed: 'cart' });
         await cartPage.checkCart({ names: [BACKPACK, BIKE_LIGHT], quantities: [1, 1], prices: expectedPrices });
         await cartPage.configureCart({ proceed: 'checkout' });
-        await checkoutPage.configureDetails({ ...CUSTOMER, proceed: 'continue' });
+        await checkoutPage.configureCheckout({ ...CUSTOMER, details: 'continue' });
         await checkoutPage.checkOverview({ names: [BACKPACK, BIKE_LIGHT], quantities: [1, 1], prices: expectedPrices });
     });
 
@@ -184,14 +180,14 @@ test.describe('Checkout: more than one product', () => {
         'Charges only what stays in the cart',
         TEST_TAG_REGRESSION,
         async ({ productsPage, cartPage, checkoutPage }) => {
-            await productsPage.open();
-            const expectedPrices = await productsPage.readPrices(BIKE_LIGHT);
+            const expectedPrices = [CATALOG[BIKE_LIGHT]];
 
-            await productsPage.configureProducts({ add: [BACKPACK, BIKE_LIGHT], openCart: true });
+            await productsPage.open();
+            await productsPage.configureProducts({ add: [BACKPACK, BIKE_LIGHT], proceed: 'cart' });
             await cartPage.configureCart({ remove: [BACKPACK] });
             await cartPage.checkCart({ names: [BIKE_LIGHT], prices: expectedPrices, cartCount: 1 });
             await cartPage.configureCart({ proceed: 'checkout' });
-            await checkoutPage.configureDetails({ ...CUSTOMER, proceed: 'continue' });
+            await checkoutPage.configureCheckout({ ...CUSTOMER, details: 'continue' });
             await checkoutPage.checkOverview({ names: [BIKE_LIGHT], quantities: [1], prices: expectedPrices });
         },
     );

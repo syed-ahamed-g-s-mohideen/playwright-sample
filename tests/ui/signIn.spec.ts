@@ -38,7 +38,7 @@ test.describe('Sign in', () => {
         await loginPage.configureSignIn(USERS.standard);
         await productsPage.checkProducts({ count: 6, cartCount: 0 });
 
-        await productsPage.logout();
+        await productsPage.configureProducts({ proceed: 'signOut' });
         await loginPage.checkSignIn({ error: null, username: '', password: '' });
 
         await loginPage.open('/inventory.html');

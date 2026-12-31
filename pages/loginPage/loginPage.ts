@@ -4,7 +4,9 @@ import selectors from './selectors';
 
 const SUBMIT_WITH = ['button', 'enter', 'none'] as const;
 
-/** What to do on the sign-in form. A value left out is left alone. */
+/**
+ * What to do on the sign-in form. A value left out is left alone.
+ */
 export type SignInForm = {
     username?: string;
     password?: string;
@@ -12,9 +14,13 @@ export type SignInForm = {
     dismissError?: boolean;
 };
 
-/** What the sign-in form must show. A value left out is not checked. */
+/**
+ * What the sign-in form must show. A value left out is not checked.
+ */
 export type SignInState = {
-    /** Text after "Epic sadface: ", or null when no reason must be shown. */
+    /**
+     * Text after "Epic sadface: ", or null when no reason must be shown.
+     */
     error?: string | null;
     username?: string;
     password?: string;
@@ -36,11 +42,12 @@ export class LoginPage {
     }
 
     /**
-     * Opens the page.
+     * Opens a page as a signed-out visitor and waits for the sign-in form.
      * @param path - Page to ask for. A signed-out visitor is sent to the sign-in form.
      */
     async open(path = '/') {
         await this.page.goto(path);
+        await expect(this.selectors.loginButton).toBeVisible();
     }
 
     /**

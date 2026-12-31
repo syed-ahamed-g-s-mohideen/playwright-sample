@@ -1,23 +1,33 @@
 import { expect, type Page } from '@playwright/test';
-import { requireChoice, requireExpectations, verifyPath } from '@utils/playwrightUtils';
+import { formatCents, requireChoice, requireExpectations, verifyBadge, verifyPath } from '@utils/playwrightUtils';
 import selectors from './selectors';
 
 const PROCEED_TO = { checkout: '/checkout-step-one.html', continueShopping: '/inventory.html' } as const;
 
-/** What to do in the cart. A value left out is left alone. */
+/**
+ * What to do in the cart. A value left out is left alone.
+ */
 export type CartChanges = {
     remove?: string[];
     proceed?: keyof typeof PROCEED_TO;
 };
 
-/** What the cart must show. A value left out is not checked. */
+/**
+ * What the cart must show. A value left out is not checked.
+ */
 export type CartState = {
-    /** Product names, in the order they were added. An empty list means an empty cart. */
+    /**
+     * Product names, in the order they were added. An empty list means an empty cart.
+     */
     names?: string[];
     quantities?: number[];
-    /** Price of each product in whole cents. */
+    /**
+     * Price of each product in whole cents.
+     */
     prices?: number[];
-    /** 0 means that the cart shows no number. */
+    /**
+     * 0 means that the cart shows no number.
+     */
     cartCount?: number;
 };
 
@@ -36,10 +46,11 @@ export class CartPage {
     }
 
     /**
-     * Opens the page. The browser must already be signed in.
+     * Opens the page and waits for the cart. The browser must already be signed in.
      */
     async open() {
         await this.page.goto('/cart.html');
+        await expect(this.selectors.title).toHaveText('Your Cart');
     }
 
     /**
@@ -81,9 +92,8 @@ export class CartPage {
         if (names !== undefined) await expect(this.selectors.names).toHaveText(names);
         if (quantities !== undefined) await expect(this.selectors.quantities).toHaveText(quantities.map(String));
         if (prices !== undefined) {
-            await expect(this.selectors.prices).toHaveText(prices.map((cents) => `$${(cents / 100).toFixed(2)}`));
+            await expect(this.selectors.prices).toHaveText(prices.map(formatCents));
         }
-        if (cartCount === 0) await expect(this.selectors.cartCount).toHaveCount(0);
-        else if (cartCount !== undefined) await expect(this.selectors.cartCount).toHaveText(String(cartCount));
+        if (cartCount !== undefined) await verifyBadge(this.selectors.cartCount, cartCount);
     }
 }

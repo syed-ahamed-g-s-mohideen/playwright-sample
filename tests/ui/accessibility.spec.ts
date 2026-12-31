@@ -2,11 +2,11 @@ import { expect, test } from '@fixtures/uiTest';
 import type { CartPage } from '@pages/cartPage/cartPage';
 import type { CheckoutPage } from '@pages/checkoutPage/checkoutPage';
 import type { ProductsPage } from '@pages/productsPage/productsPage';
+import { BACKPACK, CATALOG } from '@utils/catalog';
 import { findAccessibilityViolations } from '@utils/playwrightUtils';
 import { TEST_TAG_REGRESSION } from '@utils/tags';
 import { SIGNED_OUT_STATE, USERS } from '@utils/users';
 
-const BACKPACK = 'Sauce Labs Backpack';
 const CUSTOMER = { firstName: 'Test', lastName: 'Buyer', postalCode: '600001' };
 
 type Pages = { productsPage: ProductsPage; cartPage: CartPage; checkoutPage: CheckoutPage };
@@ -96,7 +96,7 @@ test.describe('Accessibility', () => {
      */
     test('Has no violations on a filled cart', TEST_TAG_REGRESSION, async ({ page, productsPage, cartPage }) => {
         await productsPage.open();
-        await productsPage.configureProducts({ add: [BACKPACK], openCart: true });
+        await productsPage.configureProducts({ add: [BACKPACK], proceed: 'cart' });
         await cartPage.checkCart({ names: [BACKPACK] });
 
         expect(await findAccessibilityViolations(page)).toEqual([]);
@@ -110,11 +110,10 @@ test.describe('Accessibility', () => {
         TEST_TAG_REGRESSION,
         async ({ page, productsPage, cartPage, checkoutPage }) => {
             await productsPage.open();
-            const expectedPrices = await productsPage.readPrices(BACKPACK);
-            await productsPage.configureProducts({ add: [BACKPACK], openCart: true });
+            await productsPage.configureProducts({ add: [BACKPACK], proceed: 'cart' });
             await cartPage.configureCart({ proceed: 'checkout' });
-            await checkoutPage.configureDetails({ ...CUSTOMER, proceed: 'continue' });
-            await checkoutPage.checkOverview({ prices: expectedPrices });
+            await checkoutPage.configureCheckout({ ...CUSTOMER, details: 'continue' });
+            await checkoutPage.checkOverview({ prices: [CATALOG[BACKPACK]] });
 
             expect(await findAccessibilityViolations(page)).toEqual([]);
         },
@@ -128,10 +127,9 @@ test.describe('Accessibility', () => {
         TEST_TAG_REGRESSION,
         async ({ page, productsPage, cartPage, checkoutPage }) => {
             await productsPage.open();
-            await productsPage.configureProducts({ add: [BACKPACK], openCart: true });
+            await productsPage.configureProducts({ add: [BACKPACK], proceed: 'cart' });
             await cartPage.configureCart({ proceed: 'checkout' });
-            await checkoutPage.configureDetails({ ...CUSTOMER, proceed: 'continue' });
-            await checkoutPage.configureOverview({ proceed: 'finish' });
+            await checkoutPage.configureCheckout({ ...CUSTOMER, details: 'continue', overview: 'finish' });
             await checkoutPage.checkConfirmation({ header: 'Thank you for your order!' });
 
             expect(await findAccessibilityViolations(page)).toEqual([]);

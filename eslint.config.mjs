@@ -18,6 +18,8 @@ const TEST_BLOCKS = [
     'ExpressionStatement > CallExpression[callee.name=/^(test|setup)$/]',
     'ExpressionStatement > CallExpression[callee.object.name="test"][callee.property.name=/^(before|after)/]',
 ];
+// A constructor without parameters needs a comment too.
+const JSDOC_OPTIONS = { require: REQUIRED_JSDOC, checkConstructors: true, exemptEmptyConstructors: false };
 
 export default defineConfig(
     { ignores: ['playwright-report', 'test-results', 'blob-report', 'all-blob-reports'] },
@@ -31,7 +33,9 @@ export default defineConfig(
         },
         rules: {
             // Every function and class says what it is for, and every option it takes is named.
-            'jsdoc/require-jsdoc': ['error', { require: REQUIRED_JSDOC, checkConstructors: true }],
+            'jsdoc/require-jsdoc': ['error', JSDOC_OPTIONS],
+            // A comment block opens and closes on lines of its own.
+            'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
             'jsdoc/require-description': 'error',
             'jsdoc/require-param': ['error', { checkDestructured: true, checkDestructuredRoots: true }],
             'jsdoc/require-param-description': 'error',
@@ -49,10 +53,7 @@ export default defineConfig(
             // Page objects hold the checks, in methods named "check...".
             'playwright/expect-expect': ['error', { assertFunctionPatterns: ['^check'] }],
             // A rule's options replace the ones above, so what is required is said again.
-            'jsdoc/require-jsdoc': [
-                'error',
-                { require: REQUIRED_JSDOC, contexts: TEST_BLOCKS, checkConstructors: true },
-            ],
+            'jsdoc/require-jsdoc': ['error', { ...JSDOC_OPTIONS, contexts: TEST_BLOCKS }],
         },
     },
     { files: ['**/*.mjs'], extends: [tseslint.configs.disableTypeChecked] },

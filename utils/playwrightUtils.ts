@@ -11,6 +11,49 @@ export async function verifyPath(page: Page, path: string) {
 }
 
 /**
+ * Verifies a counter badge. A count of 0 means that no badge is shown.
+ * @param badge - Locator of the badge.
+ * @param count - Expected number.
+ */
+export async function verifyBadge(badge: Locator, count: number) {
+    if (count === 0) await expect(badge).toHaveCount(0);
+    else await expect(badge).toHaveText(String(count));
+}
+
+/**
+ * Writes an amount in whole cents as a dollar price, such as "$29.99".
+ * @param cents - The amount in cents.
+ * @returns The price.
+ */
+export function formatCents(cents: number) {
+    return `$${(cents / 100).toFixed(2)}`;
+}
+
+/**
+ * Adds numbers up.
+ * @param values - The numbers.
+ * @returns Their sum, 0 for none.
+ */
+export function sumOf(values: readonly number[]) {
+    return values.reduce((sum, value) => sum + value, 0);
+}
+
+/**
+ * Sorts a copy of some values: numbers by size, text by the alphabet.
+ * @param values - Numbers or text, all of one kind.
+ * @param isReversed - True to put the largest or the last first.
+ * @returns The sorted copy.
+ */
+export function sortedCopy(values: readonly (number | string)[], isReversed: boolean) {
+    const sorted = [...values].sort((a, b) =>
+        typeof a === 'number' ? a - (b as number) : a.localeCompare(b as string),
+    );
+
+    if (isReversed) sorted.reverse();
+    return sorted;
+}
+
+/**
  * Reads the number out of a price label such as "Item total: $39.98".
  * @param text - The label.
  * @returns The amount.

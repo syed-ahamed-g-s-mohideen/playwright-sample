@@ -1,21 +1,9 @@
 import { expect, test } from '@fixtures/uiTest';
 import type { SortOrder } from '@pages/productsPage/productsPage';
+import { BACKPACK, BIKE_LIGHT, CATALOG, PRODUCT_NAMES } from '@utils/catalog';
 import { blockImages } from '@utils/playwrightUtils';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@utils/tags';
 import { SIGNED_OUT_STATE, USERS } from '@utils/users';
-
-// Every product and its price in cents, in the order the list opens with.
-const CATALOG = {
-    'Sauce Labs Backpack': 2999,
-    'Sauce Labs Bike Light': 999,
-    'Sauce Labs Bolt T-Shirt': 1599,
-    'Sauce Labs Fleece Jacket': 4999,
-    'Sauce Labs Onesie': 799,
-    'Test.allTheThings() T-Shirt (Red)': 1599,
-};
-const NAMES = Object.keys(CATALOG);
-const BACKPACK = 'Sauce Labs Backpack';
-const BIKE_LIGHT = 'Sauce Labs Bike Light';
 
 const ORDERS: { order: SortOrder; label: string }[] = [
     { order: 'az', label: 'name, A to Z' },
@@ -33,11 +21,11 @@ test.describe('Products', () => {
         await productsPage.open();
         await productsPage.checkProducts({
             count: 6,
-            names: NAMES,
+            names: PRODUCT_NAMES,
             prices: CATALOG,
             pictureCount: 6,
             hasOwnPictures: true,
-            notInCart: NAMES,
+            notInCart: PRODUCT_NAMES,
             cartCount: 0,
         });
     });
@@ -49,8 +37,7 @@ test.describe('Products', () => {
         test(`Sorts by ${label}`, TEST_TAG_REGRESSION, async ({ productsPage }) => {
             await productsPage.open();
             // The list opens sorted A to Z, so another order comes first.
-            await productsPage.configureProducts({ sortBy: 'za' });
-            await productsPage.configureProducts({ sortBy: order });
+            await productsPage.configureProducts({ sortBy: ['za', order] });
             await productsPage.checkProducts({ count: 6, sortedBy: order, prices: CATALOG });
         });
     }
@@ -67,7 +54,7 @@ test.describe('Products', () => {
         await productsPage.checkProducts({ cartCount: 1, inCart: [BIKE_LIGHT], notInCart: [BACKPACK] });
 
         await productsPage.configureProducts({ remove: [BIKE_LIGHT] });
-        await productsPage.checkProducts({ cartCount: 0, notInCart: NAMES });
+        await productsPage.checkProducts({ cartCount: 0, notInCart: PRODUCT_NAMES });
     });
 
     /**
@@ -87,8 +74,8 @@ test.describe('Products', () => {
      */
     test('Takes every product at once', TEST_TAG_REGRESSION, async ({ productsPage, cartPage }) => {
         await productsPage.open();
-        await productsPage.configureProducts({ add: NAMES, openCart: true });
-        await cartPage.checkCart({ names: NAMES, prices: Object.values(CATALOG), cartCount: 6 });
+        await productsPage.configureProducts({ add: PRODUCT_NAMES, proceed: 'cart' });
+        await cartPage.checkCart({ names: PRODUCT_NAMES, prices: Object.values(CATALOG), cartCount: 6 });
     });
 
     /**
