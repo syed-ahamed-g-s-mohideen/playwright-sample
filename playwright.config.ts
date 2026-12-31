@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 import { SIGNED_IN_STATE } from './utils/users';
 
 const SHOP_URL = 'https://www.saucedemo.com';
-const API_URL = 'https://restful-booker.herokuapp.com';
+// Pull requests test against the stand-in of this repository, and not against the public service.
+const IS_MOCKED = process.env.MOCK_API === 'true';
+const API_URL = IS_MOCKED ? 'http://localhost:4400' : 'https://restful-booker.herokuapp.com';
 
 /**
  * A browser project of the shop tests. Each starts from the session the setup project saved.
@@ -25,8 +27,9 @@ export default defineConfig({
     timeout: 60_000,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 1 : 0,
-    // Fail pull requests on flaky tests; other CI runs still name them via the github reporter notice.
-    failOnFlakyTests: process.env.GITHUB_EVENT_NAME === 'pull_request',
+    // Nothing outside this repository can be slow here, so a flaky test is a fault. Live runs only name them.
+    failOnFlakyTests: IS_MOCKED,
+    webServer: IS_MOCKED ? { command: 'node mock/bookingService.ts', url: `${API_URL}/ping` } : undefined,
     workers: process.env.CI ? 2 : 4,
     reporter: process.env.SHARDED
         ? [['github'], ['blob']]
