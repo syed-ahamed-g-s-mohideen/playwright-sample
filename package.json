@@ -23,7 +23,7 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
-    "eslint-plugin-jsdoc": "^65.10.0",
+    "eslint-plugin-jsdoc": "^65.10.4",
     "eslint-plugin-playwright": "^2.12.3",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
