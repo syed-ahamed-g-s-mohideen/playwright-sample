@@ -6,7 +6,9 @@ import {
     requireExpectations,
     sortedCopy,
     verifyBadge,
+    verifyCounts,
     verifyPath,
+    verifyTexts,
 } from '@utils/playwrightUtils';
 import selectors from './selectors';
 
@@ -81,12 +83,13 @@ export class ProductsPage {
      * @example
      * await productsPage.configureProducts({ add: ['Sauce Labs Backpack'], proceed: 'cart' });
      */
-    async configureProducts({ sortBy, add, remove, proceed }: ProductListChanges) {
+    async configureProducts(config: ProductListChanges) {
+        const { sortBy = [], add = [], remove = [], proceed } = config;
         if (proceed !== undefined) requireChoice('proceed', proceed, PROCEED);
 
-        if (sortBy !== undefined) await this.configureSort([sortBy].flat());
-        if (add !== undefined) await this.configureAdded(add);
-        if (remove !== undefined) await this.configureRemoved(remove);
+        await this.configureSort([sortBy].flat());
+        await this.configureAdded(add);
+        await this.configureRemoved(remove);
         switch (proceed) {
             case 'cart':
                 await this.openCart();
@@ -118,12 +121,14 @@ export class ProductsPage {
 
         await verifyPath(this.page, '/inventory.html');
         await expect(this.selectors.title).toHaveText('Products');
-        if (count !== undefined) await expect(this.selectors.items).toHaveCount(count);
-        if (names !== undefined) await expect(this.selectors.names).toHaveText(names);
+        await verifyCounts([
+            [this.selectors.items, count],
+            [this.selectors.pictures, pictureCount],
+        ]);
+        await verifyTexts([[this.selectors.names, names]]);
         if (sortedBy !== undefined) await this.checkOrder(sortedBy);
         if (cartCount !== undefined) await verifyBadge(this.selectors.cartCount, cartCount);
         await this.checkCards(expected);
-        if (pictureCount !== undefined) await expect(this.selectors.pictures).toHaveCount(pictureCount);
         if (hasOwnPictures) await this.checkOwnPictures();
     }
 

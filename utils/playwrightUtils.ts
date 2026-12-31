@@ -146,6 +146,16 @@ export async function verifyValues(checks: [Locator, string | undefined][]) {
 }
 
 /**
+ * Verifies the number of matches of each locator given an expectation.
+ * @param checks - Locator and expected count pairs.
+ */
+export async function verifyCounts(checks: [Locator, number | undefined][]) {
+    for (const [locator, count] of checks) {
+        if (count !== undefined) await expect(locator).toHaveCount(count);
+    }
+}
+
+/**
  * Rejects empty expectations.
  * @param expected - Expectations given.
  */
